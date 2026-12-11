@@ -12,7 +12,7 @@
 - Orientation stratégique : défis énergétiques de la **République Démocratique du Congo** (référence métier : **SNEL**)
 - Terrain expérimental : données **London SmartMeter** (Royaume-Uni) — *non assimilées à des données congolaises*
 
-| Compteur intelligent (illustration générique) | Lignes électriques (illustration générique) |
+| Compteur intelligent (illustration générique;) | Lignes électriques (illustration générique) |
 |:---------------------------------------------:|:-------------------------------------------:|
 | ![Compteur intelligent](docs/assets/illustrations/smart_meter_itron_openway.jpg) | ![Lignes électriques](docs/assets/illustrations/electricity_pylons.jpg) |
 
