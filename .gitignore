@@ -1,0 +1,160 @@
+# =============================================================================
+# Smart Energy Analytics — .gitignore
+# Capstone Big Data Analytics | UPC-FASI | Master 1 | Groupe 4 | 2026
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Secrets & credentials (NEVER commit)
+# -----------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+*service_account*.json
+secrets/
+.secrets/
+**/gcp-key*.json
+**/aws-credentials*
+.aws/
+.gcloud/
+
+# -----------------------------------------------------------------------------
+# Large / local datasets (NEVER commit the full London Smart Meter dataset)
+# -----------------------------------------------------------------------------
+data/raw/**
+!data/raw/.gitkeep
+!data/raw/README.md
+data/bronze/**
+!data/bronze/.gitkeep
+!data/bronze/README.md
+data/silver/**
+!data/silver/.gitkeep
+!data/silver/README.md
+data/gold/**
+!data/gold/.gitkeep
+!data/gold/README.md
+
+# Common bulky data formats
+*.csv
+*.tsv
+*.zip
+*.gz
+*.bz2
+*.xz
+*.7z
+*.parquet
+*.pq
+*.orc
+*.avro
+*.feather
+*.arrow
+*.hdf5
+*.h5
+*.pkl
+*.pickle
+*.db
+*.sqlite
+*.sqlite3
+
+# Sample / local extracts kept out of Git by default
+**/samples/**
+!**/samples/.gitkeep
+
+# -----------------------------------------------------------------------------
+# Python
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# -----------------------------------------------------------------------------
+# dbt
+# -----------------------------------------------------------------------------
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+
+# -----------------------------------------------------------------------------
+# Terraform
+# -----------------------------------------------------------------------------
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfvars
+!terraform/*.tfvars.example
+terraform/crash.log
+terraform/crash.*.log
+terraform/override.tf
+terraform/override.tf.json
+terraform/*_override.tf
+terraform/*_override.tf.json
+.terraform.lock.hcl
+
+# -----------------------------------------------------------------------------
+# Docker / orchestration local state
+# -----------------------------------------------------------------------------
+orchestration/data/
+orchestration/logs/
+orchestration/.kestra/
+airflow/logs/
+airflow/plugins/
+**/logs/
+
+# -----------------------------------------------------------------------------
+# Streamlit / dashboard
+# -----------------------------------------------------------------------------
+.streamlit/secrets.toml
+
+# -----------------------------------------------------------------------------
+# IDE / OS
+# -----------------------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# -----------------------------------------------------------------------------
+# Notebooks checkpoints & local scratch
+# -----------------------------------------------------------------------------
+.ipynb_checkpoints/
+scratch/
+tmp/
+temp/
+*.log

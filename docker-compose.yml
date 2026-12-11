@@ -1,0 +1,78 @@
+# =============================================================================
+# Smart Energy Analytics — Docker Compose (skeleton — Phase 1)
+# Capstone Big Data Analytics | UPC-FASI | Master 1 | Groupe 4 | 2026
+#
+# Status: scaffolding only. Service definitions will be completed in
+# Phase "Infrastructure & Conteneurisation" (guide examen, Jours 3-4).
+# Do not treat this file as a production-ready stack yet.
+# =============================================================================
+
+name: smart-energy-analytics
+
+services:
+  # ---------------------------------------------------------------------------
+  # Orchestration — Kestra (target choice; Airflow may replace this later)
+  # ---------------------------------------------------------------------------
+  # kestra:
+  #   image: kestra/kestra:latest
+  #   container_name: sea-kestra
+  #   ports:
+  #     - "8080:8080"
+  #   env_file:
+  #     - .env
+  #   volumes:
+  #     - ./orchestration:/app/flows:ro
+  #     - kestra_data:/app/storage
+  #   profiles: ["orchestrator"]
+
+  # ---------------------------------------------------------------------------
+  # Analytics Engineering helpers / local tooling (optional)
+  # ---------------------------------------------------------------------------
+  # dbt:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile.dbt
+  #   working_dir: /usr/app/dbt
+  #   env_file:
+  #     - .env
+  #   volumes:
+  #     - ./dbt:/usr/app/dbt
+  #   profiles: ["analytics"]
+
+  # ---------------------------------------------------------------------------
+  # Dashboard — Streamlit (to be enabled after marts exist)
+  # ---------------------------------------------------------------------------
+  # dashboard:
+  #   build:
+  #     context: ./dashboard
+  #   ports:
+  #     - "${STREAMLIT_SERVER_PORT:-8501}:8501"
+  #   env_file:
+  #     - .env
+  #   volumes:
+  #     - ./dashboard:/app
+  #   profiles: ["dashboard"]
+
+  # ---------------------------------------------------------------------------
+  # Streaming simulation (optional — later phase)
+  # ---------------------------------------------------------------------------
+  # redpanda:
+  #   image: redpandadata/redpanda:latest
+  #   ports:
+  #     - "9092:9092"
+  #   profiles: ["streaming"]
+
+  # Placeholder service so `docker compose config` validates an empty stack
+  # until real services are uncommented/implemented.
+  init-placeholder:
+    image: alpine:3.20
+    container_name: sea-init-placeholder
+    command: ["sh", "-c", "echo 'Smart Energy Analytics — Phase 1 scaffold ready' && exit 0"]
+    profiles: ["init"]
+
+volumes: {}
+#   kestra_data:
+
+networks:
+  default:
+    name: sea-network

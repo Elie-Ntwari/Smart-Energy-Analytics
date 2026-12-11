@@ -1,0 +1,62 @@
+# Smart Energy Analytics — project configuration (non-secret)
+# Capstone Big Data Analytics | UPC-FASI | Master 1 | Groupe 4 | 2026
+#
+# Values here are organisational defaults. Secrets belong in .env only.
+
+project:
+  name: smart-energy-analytics
+  group: 4
+  domain: energy
+  academic_year: 2026
+  institution: UPC-FASI
+  vision: demand-side-management-decision-support
+  business_reference: SNEL
+  geographic_ambition: DRC
+  experimental_geography: United Kingdom (London)
+
+dataset:
+  name: london-smart-meter-energy-consumption
+  provider: UK Power Networks
+  source: London Datastore
+  source_url: https://data.london.gov.uk/dataset/smartmeter-energy-consumption-data-in-london-households-vqm0d
+  catalog_url: https://www.data.gov.uk/dataset/df8e55d4-c6d0-498e-abd8-f4c678766cbe/smartmeter-energy-consumption-data-in-london-households1
+  # schema_inspected: false  # set true only after real file inspection
+  expected_grain: 30min
+  indicative_rows: 167000000
+  indicative_households: 5567
+  period: 2011-11 to 2014-02
+  unit: kWh
+  csv_parts_indicative: 168
+  # columns: []  # DO NOT invent columns — populate after inspection
+  disclaimer: >
+    UK experimental dataset only. Not SNEL operational data.
+    Do not present London results as Congolese results.
+
+architecture:
+  orchestrator: kestra
+  ingestion: python_pandas
+  lake_format: parquet
+  lake_provider: gcs
+  warehouse: bigquery
+  transform: dbt
+  bi: streamlit
+  streaming_optional: true
+
+medallion:
+  bronze: gcs_parquet
+  silver: bigquery
+  gold: bigquery_marts
+
+kpis_planned:
+  - total_energy_kwh
+  - avg_consumption_per_household
+  - estimated_avg_power_kw
+  - observed_max_power
+  - peak_hour
+  - peak_to_average_ratio
+  - load_factor
+  - peak_hours_share
+  - tariff_group_comparison
+  - demand_forecast_mae
+  - data_completeness_rate
+  # values: compute only after ingestion and validation

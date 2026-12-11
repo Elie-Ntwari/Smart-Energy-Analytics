@@ -1,23 +1,30 @@
 # Smart Energy Analytics
 
-![UPC](https://img.shields.io/badge/UPC-FASI-0B3A5C?style=for-the-badge)
-![Master 1](https://img.shields.io/badge/Master%201-Big%20Data%20Analytics-1B6CA8?style=for-the-badge)
-![Groupe 4](https://img.shields.io/badge/Groupe-4-2E8B57?style=for-the-badge)
-![Domaine](https://img.shields.io/badge/Domaine-Énergie-C47A11?style=for-the-badge)
-![Année](https://img.shields.io/badge/Année-2026-34495E?style=for-the-badge)
-![Phase](https://img.shields.io/badge/Phase-1%20Cadrage-yellow?style=for-the-badge)
+[![UPC](https://img.shields.io/badge/UPC-FASI-0B3A5C?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
+[![Master 1](https://img.shields.io/badge/Master%201-Big%20Data%20Analytics-1B6CA8?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
+[![Groupe 4](https://img.shields.io/badge/Groupe-4-2E8B57?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
+[![Domaine](https://img.shields.io/badge/Domaine-Energie-C47A11?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
+[![Annee](https://img.shields.io/badge/Annee-2026-34495E?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
+[![Phase](https://img.shields.io/badge/Phase-1%20Cadrage-yellow?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
 
-**Plateforme Big Data d’aide à la décision pour une gestion intelligente de la demande électrique**  
-Orientation stratégique : défis énergétiques de la **République Démocratique du Congo** (référence métier : **SNEL**)  
+**Plateforme Big Data d'aide à la décision pour une gestion intelligente de la demande électrique**
+
+Orientation stratégique : défis énergétiques de la **République Démocratique du Congo** (référence métier : **SNEL**)
+
 Terrain expérimental : données **London SmartMeter** (Royaume-Uni) — *non assimilées à des données congolaises*.
 
 <p align="center">
-  <img src="docs/assets/illustrations/smart_meter_itron_openway.jpg" alt="Compteur intelligent (illustration générique)" width="280" />
-  &nbsp;&nbsp;
-  <img src="docs/assets/illustrations/electricity_pylons.jpg" alt="Lignes électriques (illustration générique)" width="320" />
+  <img src="docs/assets/illustrations/smart_meter_itron_openway.jpg" alt="Compteur intelligent (illustration generique)" width="280" />
+  <img src="docs/assets/illustrations/electricity_pylons.jpg" alt="Lignes electriques (illustration generique)" width="320" />
 </p>
 
-<p align="center"><em>Illustrations génériques (Wikimedia Commons, copies locales — voir <a href="docs/assets/illustrations/ATTRIBUTION.md">attribution</a>). Elles ne représentent pas d’infrastructures SNEL ni le réseau de Kinshasa.</em></p>
+<p align="center">
+  <em>Illustrations generiques (Wikimedia Commons, copies locales — voir <a href="docs/assets/illustrations/ATTRIBUTION.md">attribution</a>). Elles ne representent pas d'infrastructures SNEL ni le reseau de Kinshasa.</em>
+</p>
+
+<p align="center">
+  <img src="docs/architecture/architecture_globale.png" alt="Diagramme d'architecture Smart Energy Analytics" width="900" />
+</p>
 
 ---
 

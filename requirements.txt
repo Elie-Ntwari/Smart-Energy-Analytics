@@ -1,0 +1,32 @@
+# =============================================================================
+# Smart Energy Analytics — Python dependencies (Phase 1 baseline)
+# Capstone Big Data Analytics | UPC-FASI | Master 1 | Groupe 4 | 2026
+#
+# Pinning will be refined when pipelines, dbt adapters and the dashboard
+# are implemented. Versions below are starting points, not a locked lockfile.
+# =============================================================================
+
+# Configuration & utilities
+python-dotenv>=1.0.0
+pyyaml>=6.0
+requests>=2.31.0
+
+# Data processing (ingestion / local exploration — later phases)
+pandas>=2.1.0
+pyarrow>=14.0.0
+
+# Cloud SDKs (activate according to chosen provider)
+google-cloud-storage>=2.14.0
+google-cloud-bigquery>=3.14.0
+# boto3>=1.34.0
+
+# Analytics engineering
+dbt-core>=1.7.0
+dbt-bigquery>=1.7.0
+
+# Dashboard
+streamlit>=1.29.0
+plotly>=5.18.0
+
+# Quality / testing
+pytest>=7.4.0
