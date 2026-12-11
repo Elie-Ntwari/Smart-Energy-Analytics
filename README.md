@@ -1,30 +1,22 @@
 # Smart Energy Analytics
 
-[![UPC](https://img.shields.io/badge/UPC-FASI-0B3A5C?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
-[![Master 1](https://img.shields.io/badge/Master%201-Big%20Data%20Analytics-1B6CA8?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
-[![Groupe 4](https://img.shields.io/badge/Groupe-4-2E8B57?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
-[![Domaine](https://img.shields.io/badge/Domaine-Energie-C47A11?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
-[![Annee](https://img.shields.io/badge/Annee-2026-34495E?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
-[![Phase](https://img.shields.io/badge/Phase-1%20Cadrage-yellow?style=for-the-badge)](https://github.com/Elie-Ntwari/Smart-Energy-Analytics)
+![UPC-FASI](https://img.shields.io/badge/UPC-FASI-0B3A5C?style=flat-square)
+![Master 1](https://img.shields.io/badge/Master%201-Big%20Data%20Analytics-1B6CA8?style=flat-square)
+![Groupe 4](https://img.shields.io/badge/Groupe-4-2E8B57?style=flat-square)
+![Energie](https://img.shields.io/badge/Domaine-Energie-C47A11?style=flat-square)
+![2026](https://img.shields.io/badge/Annee-2026-34495E?style=flat-square)
+![Phase 1](https://img.shields.io/badge/Phase-1%20Cadrage-yellow?style=flat-square)
 
 **Plateforme Big Data d'aide à la décision pour une gestion intelligente de la demande électrique**
 
-Orientation stratégique : défis énergétiques de la **République Démocratique du Congo** (référence métier : **SNEL**)
+- Orientation stratégique : défis énergétiques de la **République Démocratique du Congo** (référence métier : **SNEL**)
+- Terrain expérimental : données **London SmartMeter** (Royaume-Uni) — *non assimilées à des données congolaises*
 
-Terrain expérimental : données **London SmartMeter** (Royaume-Uni) — *non assimilées à des données congolaises*.
+| Compteur intelligent (illustration générique) | Lignes électriques (illustration générique) |
+|:---------------------------------------------:|:-------------------------------------------:|
+| ![Compteur intelligent](docs/assets/illustrations/smart_meter_itron_openway.jpg) | ![Lignes électriques](docs/assets/illustrations/electricity_pylons.jpg) |
 
-<p align="center">
-  <img src="docs/assets/illustrations/smart_meter_itron_openway.jpg" alt="Compteur intelligent (illustration generique)" width="280" />
-  <img src="docs/assets/illustrations/electricity_pylons.jpg" alt="Lignes electriques (illustration generique)" width="320" />
-</p>
-
-<p align="center">
-  <em>Illustrations generiques (Wikimedia Commons, copies locales — voir <a href="docs/assets/illustrations/ATTRIBUTION.md">attribution</a>). Elles ne representent pas d'infrastructures SNEL ni le reseau de Kinshasa.</em>
-</p>
-
-<p align="center">
-  <img src="docs/architecture/architecture_globale.png" alt="Diagramme d'architecture Smart Energy Analytics" width="900" />
-</p>
+*Illustrations génériques (Wikimedia Commons, copies locales — voir [attribution](docs/assets/illustrations/ATTRIBUTION.md)). Elles ne représentent pas d'infrastructures SNEL ni le réseau de Kinshasa.*
 
 ---
 
@@ -312,8 +304,7 @@ Détail des responsabilités : [`docs/folders.md`](docs/folders.md).
 | Médallion Bronze/Silver/Gold | Conventions lakehouse / dbt | [`docs/architecture/medallion.md`](docs/architecture/medallion.md) |
 | Guide d’examen UPC 2026 | Exigences pédagogiques officielles | [`guide-examen-big-data-upc-2026.pdf`](guide-examen-big-data-upc-2026.pdf) |
 
-> Les documents Word sont les **références de cadrage** du groupe. Ils doivent rester cohérents avec ce README.  
-> S’ils ne sont pas encore déposés localement, placez-les dans les chemins ci-dessus avant le premier commit distant.
+> Les documents Word sont les **références de cadrage** du groupe. Ils sont versionnés dans ce dépôt et doivent rester cohérents avec ce README.
 
 ---
 
@@ -379,5 +370,4 @@ Les cibles `make up`, `make ingest`, `make dbt-run`, `make dashboard` seront act
 
 Projet académique **UPC-FASI 2026 — Groupe 4**.  
 Usage pédagogique. Toute communication externe doit rappeler la distinction **données UK / orientation métier RDC**.
-#   S m a r t - E n e r g y - A n a l y t i c s  
- 
+
