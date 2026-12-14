@@ -17,13 +17,10 @@
 Bronze (HEEW Parquet)
         │
         ▼
-dbt/models/staging/        →  stg_*
+dbt/models/staging/   →  stg_*
         │
         ▼
-dbt/models/intermediate/   →  int_*
-        │
-        ▼
-dbt/models/marts/          →  fact_* / dim_*
+dbt/models/marts/     →  fact_* / dim_*
 ```
 
 ## Contrôles qualité prévus

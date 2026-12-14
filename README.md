@@ -144,9 +144,6 @@ La [Banque mondiale](https://documents.worldbank.org/curated/en/1048416472381315
 | Organisation | **152** fichiers selon la publication |
 | Origine | Arizona State University (États-Unis) + météo National Weather Service |
 
-> **London SmartMeter n'est plus le dataset principal.**  
-> Les documents London antérieurs sont archivés dans [`docs/archive/london-smartmeter/`](docs/archive/london-smartmeter/) (historique uniquement).
-
 ---
 
 ## 8. Variables et richesse multidimensionnelle
@@ -291,29 +288,30 @@ Ces noms sont des **modèles analytiques proposés**, pas des colonnes sources g
 
 ## 15. Arborescence du dépôt
 
+Arborescence alignée sur le **guide UPC 2026** :
+
 ```text
-├── config/
-├── data/raw|bronze|silver|gold/     # caches locaux (non versionnés)
-├── ingestion/
-├── orchestration/
-├── streaming/                       # option Kafka/Redpanda
-├── terraform/
-├── dbt/models/{staging,intermediate,marts}/
-├── dashboard/
-├── docs/
+├── .github/workflows/       # (Optionnel) Pipeline CI/CD GitHub Actions
+├── config/                  # Fichiers de configuration généraux
+├── dbt/                     # Projet dbt (models, macros, tests, dbt_project.yml)
+│   ├── models/
+│   │   ├── staging/         # Nettoyage et typage (stg_)
+│   │   └── marts/           # Faits et dimensions (fact_, dim_)
+│   └── tests/               # Tests dbt personnalisés
+├── orchestration/           # DAGs Kestra / Airflow
+├── streaming/               # Option streaming (Kafka / Redpanda)
+├── terraform/               # main.tf, variables.tf, outputs.tf
+├── dashboard/               # Streamlit
+├── docs/                    # Cadrage, architecture, diagrammes
 │   ├── cadrage/
 │   │   └── 01_Fiche_de_cadrage_Groupe4_HEEW.docx
-│   ├── architecture/
-│   │   ├── 02_Architecture_globale_Groupe4_HEEW.docx
-│   │   └── architecture_globale_heew.png
-│   ├── archive/london-smartmeter/   # historique (non officiel)
-│   └── folders.md
-├── tests/
+│   └── architecture/
+│       ├── 02_Architecture_globale_Groupe4_HEEW.docx
+│       └── architecture_globale_heew.png
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
 ├── Makefile
-├── requirements.txt
 └── README.md
 ```
 
@@ -330,7 +328,6 @@ Détail : [`docs/folders.md`](docs/folders.md).
 | Diagramme | Schéma visuel des 6 couches | [Voir le diagramme](docs/architecture/architecture_globale_heew.png) |
 | Vue d'ensemble Markdown | Synthèse technique | [`docs/architecture/overview.md`](docs/architecture/overview.md) |
 | Médallion | Bronze / Silver / Gold | [`docs/architecture/medallion.md`](docs/architecture/medallion.md) |
-| Archive London | Ancien cadrage (historique) | [`docs/archive/london-smartmeter/`](docs/archive/london-smartmeter/) |
 | Guide UPC 2026 | Exigences pédagogiques | [`guide-examen-big-data-upc-2026.pdf`](guide-examen-big-data-upc-2026.pdf) |
 
 ---

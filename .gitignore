@@ -22,22 +22,9 @@ secrets/
 .gcloud/
 
 # -----------------------------------------------------------------------------
-# Large / local datasets (NEVER commit the full London Smart Meter dataset)
+# Large / local datasets (NEVER commit the full HEEW dataset)
 # -----------------------------------------------------------------------------
-data/raw/**
-!data/raw/.gitkeep
-!data/raw/README.md
-data/bronze/**
-!data/bronze/.gitkeep
-!data/bronze/README.md
-data/silver/**
-!data/silver/.gitkeep
-!data/silver/README.md
-data/gold/**
-!data/gold/.gitkeep
-!data/gold/README.md
-
-# Common bulky data formats
+data/
 *.csv
 *.tsv
 *.zip
@@ -58,10 +45,7 @@ data/gold/**
 *.db
 *.sqlite
 *.sqlite3
-
-# Sample / local extracts kept out of Git by default
 **/samples/**
-!**/samples/.gitkeep
 
 # -----------------------------------------------------------------------------
 # Python

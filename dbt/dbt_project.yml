@@ -1,0 +1,18 @@
+﻿# Smart Energy Analytics — dbt project scaffold (Phase 1)
+# Models will be implemented after HEEW inspection (Phase 4).
+
+name: smart_energy_analytics
+version: "1.0.0"
+config-version: 2
+profile: smart_energy_analytics
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+models:
+  smart_energy_analytics:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
