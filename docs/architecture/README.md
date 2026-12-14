@@ -1,21 +1,15 @@
-# Documentation d’architecture
-
-Ce dossier regroupe les décisions et schémas d’architecture du projet **Smart Energy Analytics**.
+# Documentation d'architecture — HEEW
 
 | Document | Contenu |
 |----------|---------|
-| [`02_architecture_globale_smart_energy.docx`](02_architecture_globale_smart_energy.docx) | Référence Word d’architecture globale (cadrage Groupe 4) |
-| [`architecture_globale.png`](architecture_globale.png) | Diagramme des flux et des 6 couches Modern Data Stack |
-| [`overview.md`](overview.md) | Vue d’ensemble Markdown (alignée vision métier RDC / terrain UK) |
-| [`medallion.md`](medallion.md) | Convention Bronze / Silver / Gold et mapping dbt |
+| [`02_Architecture_globale_Groupe4_HEEW.docx`](02_Architecture_globale_Groupe4_HEEW.docx) | Référence Word officielle (Groupe 4) |
+| [`architecture_globale_heew.png`](architecture_globale_heew.png) | Diagramme des 6 couches Modern Data Stack |
+| [`overview.md`](overview.md) | Vue d'ensemble Markdown |
+| [`medallion.md`](medallion.md) | Convention Bronze / Silver / Gold |
 
-Documents prévus aux phases suivantes :
-
-- `data-contract.md` — après inspection réelle du dataset
-- `decisions.md` — ADR (Architecture Decision Records)
-- captures lineage dbt / dashboard
+Documents prévus plus tard : `data-contract.md` (après inspection HEEW), ADR, captures lineage.
 
 ## Cohérence
 
-Le document Word, le PNG et les fichiers Markdown de ce dossier doivent rester alignés avec le `README.md` racine  
-(distinction explicite **données londoniennes** / **orientation métier RDC–SNEL**).
+Alignement obligatoire avec le `README.md` racine et la fiche de cadrage HEEW :  
+**données ASU / USA** vs **valorisation stratégique RDC** ; hiérarchie bâtiments/communautés/région.

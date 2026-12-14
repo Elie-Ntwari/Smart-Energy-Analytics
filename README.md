@@ -5,37 +5,37 @@
 ![Groupe 4](https://img.shields.io/badge/Groupe-4-2E8B57?style=flat-square)
 ![Energie](https://img.shields.io/badge/Domaine-Energie-C47A11?style=flat-square)
 ![2026](https://img.shields.io/badge/Annee-2026-34495E?style=flat-square)
+![HEEW](https://img.shields.io/badge/Dataset-HEEW-6B4C9A?style=flat-square)
 ![Phase 1](https://img.shields.io/badge/Phase-1%20Cadrage-yellow?style=flat-square)
 
-**Plateforme Big Data d'aide à la décision pour une gestion intelligente de la demande électrique**
+**Plateforme Big Data pour l'analyse, la prévision et l'optimisation de la consommation énergétique des bâtiments**
 
-- Orientation stratégique : défis énergétiques de la **République Démocratique du Congo** (référence métier : **SNEL**)
-- Terrain expérimental : données **London SmartMeter** (Royaume-Uni) — *non assimilées à des données congolaises*
+Orientation stratégique : valorisation pour les bâtiments en **République Démocratique du Congo**  
+Terrain expérimental : dataset **HEEW** (Arizona State University, États-Unis) — *non assimilé à des mesures congolaises*
 
-| Compteur intelligent (illustration générique;) | Lignes électriques (illustration générique) |
-|:---------------------------------------------:|:-------------------------------------------:|
-| ![Compteur intelligent](docs/assets/illustrations/smart_meter_itron_openway.jpg) | ![Lignes électriques](docs/assets/illustrations/electricity_pylons.jpg) |
+![Architecture HEEW — Modern Data Stack](docs/architecture/architecture_globale_heew.png)
 
-*Illustrations génériques (Wikimedia Commons, copies locales — voir [attribution](docs/assets/illustrations/ATTRIBUTION.md)). Elles ne représentent pas d'infrastructures SNEL ni le réseau de Kinshasa.*
+*Figure — Flux batch reproductible (streaming facultatif). Diagramme officiel Groupe 4.*
 
 ---
 
 ## 1. Présentation du projet
 
-**Smart Energy Analytics** vise à concevoir une plateforme Modern Data Stack permettant à un opérateur électrique de :
+**Smart Energy Analytics** vise à concevoir une plateforme de données capable de :
 
-- comprendre la consommation des ménages **par tranche horaire** ;
-- identifier les **périodes de forte demande** ;
-- analyser les **profils de consommation** ;
-- anticiper les **pointes** et prévoir les besoins à court terme ;
-- simuler des **stratégies de déplacement de charge** vers les heures moins sollicitées ;
-- appuyer la **planification de la distribution** au regard de l’énergie disponible et des capacités d’infrastructure.
+- comprendre les **profils énergétiques** des bâtiments ;
+- analyser les **facteurs associés** à la consommation (calendrier, météo, multi-énergies) ;
+- anticiper les **périodes de forte demande** ;
+- évaluer la contribution de la **production photovoltaïque** ;
+- préparer des **stratégies de gestion énergétique** transposables méthodologiquement aux bâtiments en RDC.
 
-> Il ne s’agit **pas** d’un système de coupure automatique des ménages.  
-> Il s’agit d’un **outil analytique d’aide à la planification, à la prévision et à la gestion de la demande**.
+Secteurs potentiellement concernés (valorisation RDC) : universités et écoles, hôpitaux, administrations, commerces, bureaux, installations solaires et micro-réseaux.
 
-**Phase actuelle : Phase 1 — Cadrage & initialisation du dépôt.**  
-Aucun pipeline opérationnel, aucun modèle ML et aucune donnée métier fictive ne sont livrés à ce stade.
+> Ce n'est **pas** une plateforme de pilotage du réseau de distribution SNEL.  
+> C'est un **outil analytique** de compréhension, prévision et aide à la décision à l'échelle des **bâtiments**.
+
+**Phase actuelle : Phase 1 — Cadrage & Architecture.**  
+Aucun pipeline opérationnel, modèle dbt exécutable ou dashboard fonctionnel n'est livré à ce stade.
 
 ---
 
@@ -47,56 +47,59 @@ Aucun pipeline opérationnel, aucun modèle ML et aucune donnée métier fictive
 | Faculté | Sciences Informatiques (**FASI**) |
 | Niveau | Master 1 |
 | Cours | Big Data Analytics |
-| Type de livrable | Capstone — examen pratique de fin de semestre |
+| Type | Capstone — examen pratique de fin de semestre |
 | Année | 2026 |
 | Titulaire | Professeur **Mukenze N.J.** |
-| Guide de référence | `guide-examen-big-data-upc-2026.pdf` |
+| Guide | [`guide-examen-big-data-upc-2026.pdf`](guide-examen-big-data-upc-2026.pdf) |
 
-Le Capstone exige une plateforme **end-to-end** conforme à la Modern Data Stack : IaC, conteneurisation, ingestion/orchestration, Data Lake, Data Warehouse, dbt et restitution décisionnelle.
+Le Capstone exige une plateforme **end-to-end** Modern Data Stack : IaC, conteneurisation, ingestion/orchestration, Data Lake, Data Warehouse, dbt et restitution décisionnelle.
 
 ---
 
 ## 3. Groupe 4 — Membres
 
-| # | Nom complet | Rôle dans le Capstone |
-|---|-------------|------------------------|
-| 1 | **LUMPUNGU YAKAUMBU JOEL STONE** | Membre Groupe 4 |
-| 2 | **NTWARI BENITO ELIE** | Membre Groupe 4 |
-| 3 | **SEDOU LEGBIANDE DIANE** | Membre Groupe 4 |
+| # | Nom complet |
+|---|-------------|
+| 1 | **LUMPUNGU YAKAUMBU JOEL STONE** |
+| 2 | **NTWARI BENITO ELIE** |
+| 3 | **SEDOU LEGBIANDE DIANE** |
 
 Domaine retenu : **Énergie**.
 
 ---
 
-## 4. Contexte énergétique & justification métier (RDC)
+## 4. Contexte énergétique et intérêt pour la RDC
 
-En RDC, particulièrement dans les grandes agglomérations comme **Kinshasa**, la gestion de la demande électrique constitue un enjeu structurant. Les difficultés de planification et de connaissance fine de la consommation compliquent l’équilibrage entre l’énergie disponible et les besoins des consommateurs.
+Les universités, hôpitaux, administrations et bâtiments commerciaux ont besoin d'une alimentation électrique **planifiée**. En RDC, les enjeux d'accès, de continuité de service et de contraintes d'infrastructure rendent utile une meilleure connaissance des profils de demande.
 
-Conséquences possibles d’une mauvaise anticipation de la demande :
+À l'échelle d'un **bâtiment**, des données horaires peuvent aider à :
 
-- périodes de forte sollicitation ;
-- contraintes et surcharges des lignes et transformateurs ;
-- détérioration d’équipements et de câbles ;
-- interruptions de fourniture ;
-- dommages matériels et risques d’incendie liés à des installations défaillantes ;
-- difficulté à anticiper les besoins des ménages.
+- repérer les pointes de consommation ;
+- réduire les usages non essentiels ;
+- planifier les équipements de secours (groupes électrogènes) ;
+- évaluer l'apport potentiel du solaire ;
+- améliorer la gestion énergétique globale du site.
 
-La **SNEL** sert de **référence métier** pour illustrer l’utilité d’une telle plateforme d’aide à la décision — sans prétendre disposer aujourd’hui de données opérationnelles SNEL dans ce dépôt.
+La [Banque mondiale](https://documents.worldbank.org/curated/en/104841647238131573/pdf/Democratic-Republic-of-Congo-Expanding-Access-to-Electricity-and-Services.pdf) décrit les défis structurels du secteur électrique congolais. Ce contexte **justifie l'intérêt** d'outils de mesure et de planification, **sans** signifier que HEEW décrit le réseau ou les bâtiments de la RDC.
 
 ---
 
 ## 5. Problématique métier
 
-> **Comment une plateforme Big Data exploitant les données de consommation électrique par ménage et par tranche horaire peut-elle aider un opérateur tel que la SNEL à mieux anticiper les pointes de demande, comprendre les profils de consommation, planifier la distribution et concevoir des mécanismes de gestion intelligente de l’énergie, tout en tenant compte des contraintes physiques des infrastructures électriques ?**
+> **Comment une plateforme Big Data exploitant des données temporelles multi-énergies, météorologiques et photovoltaïques de bâtiments peut-elle aider les gestionnaires d'infrastructures à comprendre les facteurs de consommation, anticiper les périodes de forte demande, évaluer la contribution de la production solaire et concevoir des stratégies de gestion énergétique adaptées aux bâtiments en RDC ?**
 
-### Intérêt pour la RDC
+**Question opérationnelle :** peut-on caractériser et prévoir la demande horaire d'un bâtiment à partir de son historique énergétique, du calendrier et des conditions météorologiques, puis simuler des scénarios d'efficacité énergétique ou d'autoconsommation solaire ?
 
-La problématique place au centre la **connaissance de la courbe de charge**, l’**anticipation des pointes** et la **planification** — leviers utiles pour un opérateur confronté à des tensions offre/demande et à des contraintes d’infrastructure.
+### Ce que le projet cherche à démontrer
 
-### Justification du terrain expérimental britannique
-
-Le dataset londonien fournit un volume massif, une granularité temporelle fine (30 minutes) et une richesse analytique (ménages, tarification dynamique expérimentale) permettant de **prototyper** les méthodes (ingestion, lakehouse, KPIs, restitution).  
-Les résultats obtenus sur Londres **ne sont pas** des résultats congolais ; le transfert vers la RDC nécessiterait des **données locales** (SNEL ou équivalent).
+| Objectif d'aide à la décision | Non-objectif |
+|-------------------------------|--------------|
+| Réduire le gaspillage électrique au niveau bâtiment | Décider automatiquement des coupures ménages/réseau |
+| Planifier l'utilisation des équipements | Piloter en temps réel le réseau SNEL |
+| Identifier les périodes de forte consommation | Détecter surcharges de transformateurs SNEL |
+| Améliorer la gestion énergétique des bâtiments | Remplacer les données locales congolaises |
+| Planifier groupes électrogènes et panneaux solaires | Affirmer des résultats RDC à partir de données ASU |
+| Anticiper les besoins énergétiques | Inventer des mesures d'incidents / incendies |
 
 ---
 
@@ -104,183 +107,208 @@ Les résultats obtenus sur Londres **ne sont pas** des résultats congolais ; le
 
 ### Objectifs généraux
 
-1. Concevoir une plateforme Big Data d’**aide à la décision** pour la gestion intelligente de la demande électrique.
-2. Démontrer une architecture Modern Data Stack **reproductible**, conforme au guide UPC 2026.
-3. Produire des indicateurs et visualisations utiles à la **planification** et à l’**anticipation des pointes**.
+1. Centraliser et historiser les mesures énergétiques et météorologiques horaires.
+2. Comparer les profils de consommation entre bâtiments et communautés.
+3. Identifier les périodes de pointe et les profils atypiques.
+4. Étudier les relations entre consommation, météo, refroidissement et production photovoltaïque.
+5. Prévoir la demande à court terme et évaluer les erreurs de prévision.
+6. Simuler des scénarios de gestion des usages et de contribution photovoltaïque.
+7. Concevoir une architecture reproductible et extensible à des données congolaises.
 
-### Objectifs spécifiques
+### Objectifs spécifiques (Capstone)
 
-| # | Objectif | Horizon Capstone |
-|---|----------|------------------|
-| 1 | Initialiser un dépôt Git professionnel (Phase 1) | Jours 1–2 |
-| 2 | Provisionner l’infrastructure Cloud via Terraform + Docker Compose | Jours 3–4 |
-| 3 | Ingérer le dataset London SmartMeter vers un Lake Bronze (Parquet) | Jours 5–7 |
-| 4 | Modéliser Silver/Gold avec dbt (faits & dimensions) + tests qualité | Jours 8–10 |
-| 5 | Restituer les KPIs dans un dashboard Streamlit | Jours 11–12 |
-| 6 | Documenter limites, reproductibilité et capsule de démonstration | Jour 13 |
-
----
-
-## 7. Dataset — London SmartMeter Energy Consumption
-
-| Caractéristique | Valeur indicative |
-|-----------------|-------------------|
-| Nom | SmartMeter Energy Consumption Data in London Households |
-| Producteur | UK Power Networks |
-| Source principale | [London Datastore](https://data.london.gov.uk/dataset/smartmeter-energy-consumption-data-in-london-households-vqm0d) |
-| Catalogue complémentaire | [data.gov.uk](https://www.data.gov.uk/dataset/df8e55d4-c6d0-498e-abd8-f4c678766cbe/smartmeter-energy-consumption-data-in-london-households1) |
-| Volume | ≈ **167 millions** de lignes |
-| Ménages | ≈ **5 567** |
-| Fréquence | **30 minutes** |
-| Période | novembre 2011 – février 2014 |
-| Grandeur | consommation électrique en **kWh** |
-| Particularité | expérimentation de **tarification dynamique** pour une partie des ménages |
-| Variante retenue | archive répartie en **168 fichiers CSV** |
-
-### Règles absolues sur les données
-
-- Le dataset **complet n’est jamais versionné** dans GitHub.
-- **Aucune colonne n’est inventée** avant inspection réelle des fichiers.
-- Le dataset **NYC TLC Taxi** est formellement **proscrit** par le guide d’examen.
+| # | Objectif | Horizon |
+|---|----------|---------|
+| 1 | Cadrage, dataset HEEW, architecture et dépôt Git | Jours 1–2 |
+| 2 | Terraform + Docker Compose | Jours 3–4 |
+| 3 | Ingestion HEEW → Lake Bronze (Parquet) + chargement DWH | Jours 5–7 |
+| 4 | dbt Silver/Gold, tests, partitionnement/clustering | Jours 8–10 |
+| 5 | Dashboard Streamlit (≥ 2 visualisations métiers) | Jours 11–12 |
+| 6 | Industrialisation, vidéo, soumission | Jour 13 |
 
 ---
 
-## 8. Pourquoi ce dataset pour un projet Big Data ?
+## 7. Dataset officiel — HEEW
 
-| Critère Capstone | Couverture par London SmartMeter |
-|------------------|----------------------------------|
-| Volume massif | ~167 M lignes — justifie lake + warehouse cloud |
-| Dimension temporelle | Horodatage à 30 min — courbes de charge & pointes |
-| Variables catégorielles / quantitatives | Ménages, groupes tarifaires, kWh |
-| Cas d’usage métier crédible | Gestion de la demande, profils, anticipation |
-| Faisabilité technique | CSV partitionnés → Parquet → BigQuery → dbt → Streamlit |
+| Caractéristique | Description |
+|-----------------|-------------|
+| Nom | **HEEW** — Hierarchical Energy, Emissions and Weather Dataset |
+| Publication | Dong et al. (2025), *Scientific Data*, Nature |
+| Article | https://doi.org/10.1038/s41597-025-06010-8 |
+| Téléchargement | https://doi.org/10.6084/m9.figshare.28425647 |
+| Code auteurs | https://github.com/hanjiang98/HEEW-dataset |
+| Volume annoncé | **11 987 328** enregistrements |
+| Périmètre | **147** bâtiments, **4** communautés agrégées, **1** niveau régional |
+| Période | 1er janvier 2014 – 31 décembre 2022 |
+| Fréquence | **Horaire** |
+| Organisation | **152** fichiers selon la publication |
+| Origine | Arizona State University (États-Unis) + météo National Weather Service |
 
----
-
-## 9. Limites des données — distinction Londres / RDC
-
-| Ce que le dataset **est** | Ce que le dataset **n’est pas** |
-|---------------------------|----------------------------------|
-| Données de consommation de ménages **londoniens** (Royaume-Uni) | Données de consommation des ménages **congolais** |
-| Terrain expérimental pour méthodes analytiques | Mesures SCADA du réseau RDC |
-| Base pour prototyper KPIs de demande | Capacités des lignes / transformateurs SNEL |
-| Jeu public documenté (London Datastore) | Incidents, coupures ou incendies électriques de Kinshasa |
-| Expérimentation tarifaire UK Power Networks | Coordonnées d’actifs du réseau SNEL |
-
-**Principe de communication (soutenance, README, vidéo) :**  
-toujours indiquer que les analyses portent sur des données **britanniques**, utilisées pour développer une approche **adaptable** à la RDC **si** des données locales deviennent disponibles.  
-**Ne jamais** présenter des résultats londoniens comme des résultats congolais, ni inventer de données SNEL.
+> **London SmartMeter n'est plus le dataset principal.**  
+> Les documents London antérieurs sont archivés dans [`docs/archive/london-smartmeter/`](docs/archive/london-smartmeter/) (historique uniquement).
 
 ---
 
-## 10. KPIs métier envisagés
+## 8. Variables et richesse multidimensionnelle
 
-Les indicateurs ci-dessous constituent le **cadrage analytique**.  
-**Aucune valeur chiffrée n’est inventée** : les calculs interviendront après ingestion, validation qualité et modélisation dbt.
+Variables documentées par la publication (disponibilité **non garantie** pour tous les bâtiments) :
 
-| KPI | Intention analytique |
-|-----|----------------------|
-| Consommation énergétique totale (kWh) | Volume global sur la période d’étude |
-| Consommation moyenne par ménage | Référence de comparaison inter-ménages |
-| Puissance moyenne estimée (kW) | Intensité moyenne de demande (dérivée du kWh / durée d’intervalle) |
-| Puissance maximale observée | Amplitude des pointes |
-| Heure de pointe de consommation | Localisation temporelle des pics |
-| Ratio pointe / moyenne | Mesure de l’irrégularité de la courbe de charge |
-| Facteur de charge | Efficacité d’utilisation de la capacité sollicitée |
-| Part de consommation en heures de pointe | Concentration de la demande |
-| Comparaison des groupes tarifaires | Effet éventuel de la tarification dynamique (UK) |
-| MAE de prévision de la demande | Qualité d’un modèle de prévision à court terme *(phase ultérieure, si retenue)* |
-| Taux de complétude des données | Fiabilité du pipeline et couverture temporelle |
+| Dimension | Variables | Analyses possibles |
+|-----------|-----------|-------------------|
+| Temps | Year, Month, Day, Hour, Weekday | Saisonnalité, profils horaires, pointes |
+| Bâtiment / communauté | Building ID, Community ID, niveau régional | Comparaisons et agrégations hiérarchiques |
+| Énergie | Electricity (kW), Cooling (Ton), Heat (mmBtu), Total Energy | Demande multi-énergie |
+| Production | PV (kW) | Production solaire et contribution |
+| Météo | Température, point de rosée, humidité, vent, rafales, pression, précipitations | Facteurs météorologiques |
+| Environnement | Émissions nettes estimées de GES | Empreinte estimée (non mesurée bâtiment par bâtiment) |
+
+**Aucune colonne inventée.** Le dictionnaire physique sera figé après inspection réelle des fichiers HEEW.
 
 ---
 
-## 11. Architecture technique — Modern Data Stack
+## 9. Limites et précautions scientifiques
 
-Conformité au guide d’examen UPC 2026 (6 couches logiques) :
-
-| Couche | Rôle | Technologie retenue |
-|--------|------|---------------------|
-| 1 | IaC & environnement | **Terraform** + **Docker Compose** |
-| 2 | Ingestion & orchestration | **Kestra** (alternative : Airflow) + **Python/Pandas** |
-| 3 | Data Lake Bronze | **GCS** (ou S3) — **Parquet** |
-| 4 | Data Warehouse | **Google BigQuery** (Silver / Gold) |
-| 5 | Analytics Engineering | **dbt** (staging → intermediate → marts) |
-| 6 | Restitution | **Streamlit** |
-| Option | Simulation streaming | **Kafka / Redpanda** (`streaming/`) |
+1. **Géographie :** HEEW = bâtiments ASU (USA), pas la RDC.
+2. **Hiérarchie :** les 11 987 328 enregistrements incluent bâtiments + communautés + région. **Ne jamais additionner** ces niveaux comme des entités indépendantes (double comptage).
+3. **Disponibilité partielle :** PV, chauffage et refroidissement dépendent des équipements installés.
+4. **Météo :** souvent disponible au niveau communauté/région, pas nécessairement par bâtiment.
+5. **Imputations :** distinguer mesures **observées**, valeurs **imputées**, valeurs **corrigées** et **absences structurelles**.
+6. **GES :** émissions **estimées**, pas une mesure directe par bâtiment.
+7. **Climat :** Arizona ≠ Kinshasa — aucun transfert de modèle sans données locales et recalibrage.
 
 ---
 
-## 12. Diagramme d’architecture
+## 10. Applications potentielles en RDC
 
-[Voir le diagramme d’architecture](docs/architecture/architecture_globale.png)
+| Secteur | Application potentielle | Données locales nécessaires |
+|---------|-------------------------|-----------------------------|
+| Universités | Comparer bâtiments, horaires, salles, laboratoires | Compteurs, calendrier, inventaire équipements |
+| Hôpitaux | Prévoir besoins ; planifier secours/solaire pour charges critiques | Mesures par service, équipements de secours |
+| Administrations | Identifier usages élevés ; optimiser horaires d'équipements | Compteurs, horaires, surfaces |
+| Commerces / bureaux | Optimiser climatisation, éclairage, occupation | Sous-comptage, occupation |
+| Micro-réseaux solaires | Correspondance production PV / demande | PV local, batteries, météo, réseau |
 
-![Architecture globale Smart Energy Analytics](docs/architecture/architecture_globale.png)
+### Données locales à constituer pour une vraie application RDC
 
-Flux logique :
+- Compteurs électriques par bâtiment et sous-compteurs
+- Caractéristiques des bâtiments et horaires d'occupation
+- Température et humidité locales
+- Production photovoltaïque, batteries, groupes électrogènes
+- Tarifs et historiques d'interruption électrique
+
+Les résultats calculés sur HEEW resteront des résultats **américains (ASU)**, même si la valorisation stratégique vise la RDC.
+
+---
+
+## 11. KPIs métier envisagés
+
+Aucune valeur chiffrée n'est inventée. Les formules seront confirmées après inspection des unités et conventions HEEW.
+
+| KPI | Définition proposée |
+|-----|---------------------|
+| Consommation électrique moyenne | Moyenne de Electricity (kW), après confirmation sémantique |
+| Puissance maximale observée | Maximum horaire de Electricity (kW) |
+| Énergie électrique estimée | Intégration puissance horaire (kW × 1 h), si l'unité le confirme |
+| Production photovoltaïque | PV (kW), selon périmètre disponible |
+| Taux de couverture PV | PV / demande, uniquement si périmètres compatibles |
+| Ratio pointe / moyenne | Puissance max / puissance moyenne |
+| Consommation par bâtiment | Agrégation par Building ID |
+| Relation météo–consommation | Analyse statistique charge ↔ variables météo |
+| MAE de prévision | Erreur absolue moyenne observé vs prédit |
+| Taux de complétude | Observé / attendu, en distinguant les imputations |
+
+---
+
+## 12. Architecture technique — Modern Data Stack
+
+Conformité au guide UPC 2026 :
+
+| Couche | Technologies | Responsabilités |
+|--------|--------------|-----------------|
+| 1. Infrastructure & IaC | **Terraform**, **Docker Compose**, GCS/S3, BigQuery | Provisionner, isoler secrets, reproductibilité |
+| 2. Ingestion & orchestration | **Python/Pandas**, **Kestra** (ou Airflow) | Inventaire, validation, ingestion, traçabilité |
+| 3. Data Lake Bronze | **GCS/S3**, **Parquet** | Préserver sources et provenance |
+| 4. Warehouse Silver/Gold | **BigQuery** | Nettoyage, typage, unités, hiérarchie |
+| 5. Analytics Engineering | **dbt** | Faits/dimensions, tests, lineage |
+| 6. BI | **Streamlit** | Profils, météo, solaire, prévisions, scénarios |
+| Option | Kafka / Redpanda | Simulation streaming facultative |
+
+---
+
+## 13. Diagramme d'architecture
+
+[Voir le diagramme d'architecture HEEW](docs/architecture/architecture_globale_heew.png)
+
+![Architecture globale HEEW](docs/architecture/architecture_globale_heew.png)
 
 ```text
-London Datastore (CSV SmartMeter UK)
+HEEW (Figshare) — énergie, PV, météo, émissions
         │
         ▼
  Ingestion Python/Pandas  +  Orchestration Kestra
         │
         ▼
- Bronze — GCS/S3 (Parquet)
+ Bronze — GCS/S3 (CSV préservés + Parquet)
         │
         ▼
- Silver — BigQuery (dbt staging / intermediate)
+ Silver — BigQuery (nettoyage, unités, statut observé/imputé)
         │
         ▼
- Gold — BigQuery marts (faits & dimensions)
+ Gold — BigQuery marts dbt (faits & dimensions)
         │
         ▼
- Streamlit — aide à la décision (demande / pointes / profils)
+ Streamlit — profils, météo, solaire, prévisions, scénarios
 ```
 
-Documentation complémentaire : [`docs/architecture/overview.md`](docs/architecture/overview.md) · [`docs/architecture/medallion.md`](docs/architecture/medallion.md)
+---
+
+## 14. Modèle dimensionnel envisagé (cadrage)
+
+Proposition conceptuelle de star schema.  
+Ces noms sont des **modèles analytiques proposés**, pas des colonnes sources garanties.
+
+| Table | Grain | Contenu envisagé |
+|-------|-------|------------------|
+| `fact_building_energy_hourly` | Bâtiment × heure | Electricity, PV, Cooling, Heat, Total Energy, GHG estimé, clés, provenance |
+| `fact_community_energy_hourly` | Communauté × heure | Agrégats de contrôle (ne pas additionner aux bâtiments) |
+| `fact_weather_hourly` | Communauté × heure | Température, humidité, vent, pression, précipitations |
+| `dim_time` | Une ligne par heure | Timestamp, année, mois, jour, heure, weekday |
+| `dim_building` | Une ligne par bâtiment | Building ID, Community ID, attributs disponibles |
+| `dim_community` | Une ligne par communauté | Community ID, niveau d'agrégation |
+| `dim_energy_metric` | Une ligne par mesure | Nom, unité, description, disponibilité |
+
+**Règle météo :** ne pas dupliquer artificiellement les observations météo pour prétendre disposer de mesures individuelles par bâtiment si elles n'existent qu'au niveau communauté/région.
+
+**Règle hiérarchie :**
+
+| Niveau | Traitement |
+|--------|------------|
+| Bâtiment | Niveau principal d'analyse |
+| Communauté | Agrégat de contrôle — ne pas l'ajouter aux bâtiments |
+| Région | Agrégat global — ne pas l'ajouter aux deux autres |
 
 ---
 
-## 13. Modèle dimensionnel envisagé (cadrage)
-
-Proposition **conceptuelle** de star schema (à confirmer après inspection réelle du schéma source — **aucune colonne physique inventée**).
-
-| Type | Entité conceptuelle | Rôle métier |
-|------|---------------------|-------------|
-| Fait | Consommation énergétique (grain : ménage × intervalle 30 min) | Mesure du kWh / demande |
-| Dimension | Temps (date, heure, jour semaine, mois, saison) | Analyse des pointes et profils horaires |
-| Dimension | Ménage | Profils et comparaisons |
-| Dimension | Groupe tarifaire / programme | Comparaison dynamique vs standard (UK) |
-| Dimension éventuelle | Période de pointe (oui/non, fenêtre horaire) | Part de consommation en pointe |
-
-Les noms physiques des colonnes, clés et tables dbt (`stg_`, `fact_`, `dim_`) seront fixés **uniquement** après lecture des CSV sources.
-
----
-
-## 14. Arborescence du dépôt
+## 15. Arborescence du dépôt
 
 ```text
-├── config/                      # Configuration non secrète
-├── data/
-│   ├── raw/                     # Extractions locales (non versionnées)
-│   ├── bronze/                  # Cache Bronze local (non versionné)
-│   ├── silver/                  # Cache Silver local (non versionné)
-│   └── gold/                    # Cache Gold local (non versionné)
-├── ingestion/                   # Jobs d’ingestion (Phase 3)
-├── orchestration/               # Flows Kestra / DAGs Airflow (Phase 3)
-├── streaming/                   # Extension streaming (option)
-├── terraform/                   # IaC Cloud (Phase 2)
-├── dbt/
-│   ├── models/staging/
-│   ├── models/intermediate/
-│   ├── models/marts/
-│   ├── macros/
-│   └── tests/
-├── dashboard/                   # Streamlit (Phase 5)
+├── config/
+├── data/raw|bronze|silver|gold/     # caches locaux (non versionnés)
+├── ingestion/
+├── orchestration/
+├── streaming/                       # option Kafka/Redpanda
+├── terraform/
+├── dbt/models/{staging,intermediate,marts}/
+├── dashboard/
 ├── docs/
-│   ├── cadrage/                 # Fiche de cadrage (Word)
-│   └── architecture/            # Architecture (Word + diagramme PNG)
-├── tests/                       # pytest
+│   ├── cadrage/
+│   │   └── 01_Fiche_de_cadrage_Groupe4_HEEW.docx
+│   ├── architecture/
+│   │   ├── 02_Architecture_globale_Groupe4_HEEW.docx
+│   │   └── architecture_globale_heew.png
+│   ├── archive/london-smartmeter/   # historique (non officiel)
+│   └── folders.md
+├── tests/
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
@@ -289,85 +317,81 @@ Les noms physiques des colonnes, clés et tables dbt (`stg_`, `fact_`, `dim_`) s
 └── README.md
 ```
 
-Détail des responsabilités : [`docs/folders.md`](docs/folders.md).
+Détail : [`docs/folders.md`](docs/folders.md).
 
 ---
 
-## 15. Documentation du projet
+## 16. Documentation du projet
 
 | Document | Rôle | Lien |
 |----------|------|------|
-| Fiche de cadrage | Vision métier, problématique, objectifs, dataset, KPIs, limites RDC/Londres | [Consulter la fiche de cadrage](docs/cadrage/01_fiche_cadrage_smart_energy.docx) |
-| Architecture globale | Architecture technique, flux, couches Modern Data Stack | [Consulter l’architecture globale](docs/architecture/02_architecture_globale_smart_energy.docx) |
-| Diagramme d’architecture | Schéma visuel des flux et des 6 couches | [Voir le diagramme d’architecture](docs/architecture/architecture_globale.png) |
-| Vue d’ensemble (Markdown) | Synthèse architecture maintenue dans le dépôt | [`docs/architecture/overview.md`](docs/architecture/overview.md) |
-| Médallion Bronze/Silver/Gold | Conventions lakehouse / dbt | [`docs/architecture/medallion.md`](docs/architecture/medallion.md) |
-| Guide d’examen UPC 2026 | Exigences pédagogiques officielles | [`guide-examen-big-data-upc-2026.pdf`](guide-examen-big-data-upc-2026.pdf) |
-
-> Les documents Word sont les **références de cadrage** du groupe. Ils sont versionnés dans ce dépôt et doivent rester cohérents avec ce README.
+| Fiche de cadrage HEEW | Vision métier, problématique, dataset, KPIs, limites | [Consulter la fiche de cadrage](docs/cadrage/01_Fiche_de_cadrage_Groupe4_HEEW.docx) |
+| Architecture globale HEEW | Couches MDS, modèle dimensionnel, qualité, flux | [Consulter l'architecture globale](docs/architecture/02_Architecture_globale_Groupe4_HEEW.docx) |
+| Diagramme | Schéma visuel des 6 couches | [Voir le diagramme](docs/architecture/architecture_globale_heew.png) |
+| Vue d'ensemble Markdown | Synthèse technique | [`docs/architecture/overview.md`](docs/architecture/overview.md) |
+| Médallion | Bronze / Silver / Gold | [`docs/architecture/medallion.md`](docs/architecture/medallion.md) |
+| Archive London | Ancien cadrage (historique) | [`docs/archive/london-smartmeter/`](docs/archive/london-smartmeter/) |
+| Guide UPC 2026 | Exigences pédagogiques | [`guide-examen-big-data-upc-2026.pdf`](guide-examen-big-data-upc-2026.pdf) |
 
 ---
 
-## 16. Démarrage rapide (Phase 1)
+## 17. Installation et démarrage (Phase 1)
 
 ```bash
-# 1. Cloner le dépôt
-git clone <URL_DU_REPO>
-cd "Smart Energy Analytics"
+git clone https://github.com/Elie-Ntwari/Smart-Energy-Analytics.git
+cd Smart-Energy-Analytics
 
-# 2. Préparer l’environnement
 cp .env.example .env
 # Éditer .env — ne jamais committer de secrets
 
-# 3. Environnement Python (optionnel en Phase 1)
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 
-# 4. Valider le squelette Docker Compose
 docker compose config
 ```
 
-Les cibles `make up`, `make ingest`, `make dbt-run`, `make dashboard` seront activées aux phases suivantes.
+Les cibles `make up`, `make ingest`, `make dbt-run`, `make dashboard` seront activées aux phases suivantes.  
+**Ne pas télécharger automatiquement l'intégralité du dataset HEEW** dans cette phase.
 
 ---
 
-## 17. Sécurité & reproductibilité
+## 18. Sécurité et reproductibilité
 
-- `.env` est ignoré ; seul `.env.example` (sans secrets) est versionné.
-- Interdit dans Git : credentials JSON, clés API, dataset CSV/ZIP/Parquet volumineux, states Terraform sensibles.
-- Reproductibilité cible (Jour 13) : `git clone` vierge → configuration → Terraform → pipeline → dbt → Streamlit.
-- Intégrité académique : attribution obligatoire de tout code tiers ; **tolérance zéro** sur le plagiat (guide UPC).
+- `.env` ignoré ; seul `.env.example` (sans secrets) est versionné.
+- Interdit dans Git : credentials, CSV/Parquet volumineux HEEW, states Terraform sensibles.
+- Documenter DOI, licence, date d'accès et empreintes des fichiers lors de l'ingestion.
+- Reproductibilité cible (Jour 13) : clone vierge → config → Terraform → pipeline → dbt → Streamlit.
+- Intégrité académique : attribution obligatoire ; tolérance zéro sur le plagiat (guide UPC).
 
 ---
 
-## 18. Feuille de route (14 jours)
+## 19. Feuille de route (14 jours)
 
 | Jours | Phase | Statut |
 |------:|-------|--------|
-| 1–2 | Cadrage & initialisation du dépôt | **En cours (Phase 1)** |
+| 1–2 | Cadrage & architecture (HEEW) | **En cours (Phase 1)** |
 | 3–4 | Infrastructure Terraform + Docker Compose | À venir |
-| 5–7 | Ingestion & Data Lake (Parquet → GCS) + chargement DWH | À venir |
-| 8–10 | dbt (staging / marts), partitionnement, clustering, tests | À venir |
-| 11–12 | Dashboard Streamlit (≥ 2 visualisations métiers) | À venir |
-| 13 | Industrialisation, README final, capsule vidéo, soumission | À venir |
+| 5–7 | Ingestion HEEW & Data Lake + chargement DWH | À venir |
+| 8–10 | dbt, partitionnement, clustering, tests | À venir |
+| 11–12 | Dashboard Streamlit | À venir |
+| 13 | Industrialisation, vidéo, soumission | À venir |
 | 14 | Peer reviewing | À venir |
 
 ---
 
-## 19. Sources & références
+## 20. Références scientifiques et techniques
 
-1. Guide du Capstone Big Data & Data Engineering — UPC-FASI, Professeur Mukenze N.J., 2026 (`guide-examen-big-data-upc-2026.pdf`).
-2. London Datastore — *SmartMeter Energy Consumption Data in London Households* : https://data.london.gov.uk/dataset/smartmeter-energy-consumption-data-in-london-households-vqm0d
-3. data.gov.uk — catalogue complémentaire : https://www.data.gov.uk/dataset/df8e55d4-c6d0-498e-abd8-f4c678766cbe/smartmeter-energy-consumption-data-in-london-households1
-4. UK Power Networks — producteur du jeu de données Smart Meter (Royaume-Uni).
-5. Wikimedia Commons — illustrations génériques (compteur intelligent, lignes électriques) ; **non affiliées à la SNEL**.
+1. Dong et al. (2025). *A hierarchical dataset on multiple energy consumption and PV generation with emissions and weather information.* Scientific Data 12, 1727. https://doi.org/10.1038/s41597-025-06010-8
+2. Dataset HEEW (Figshare) : https://doi.org/10.6084/m9.figshare.28425647
+3. Code HEEW : https://github.com/hanjiang98/HEEW-dataset
+4. Banque mondiale — DRC Expanding Access to Electricity and Services : https://documents.worldbank.org/curated/en/104841647238131573/pdf/Democratic-Republic-of-Congo-Expanding-Access-to-Electricity-and-Services.pdf
+5. Guide du Capstone Big Data Analytics — UPC-FASI 2026 (`guide-examen-big-data-upc-2026.pdf`)
 
 ---
 
 ## Licence & mention académique
 
 Projet académique **UPC-FASI 2026 — Groupe 4**.  
-Usage pédagogique. Toute communication externe doit rappeler la distinction **données UK / orientation métier RDC**.
-
+Usage pédagogique. Toute communication doit rappeler la distinction **données HEEW (ASU / USA) / contexte de valorisation RDC**.

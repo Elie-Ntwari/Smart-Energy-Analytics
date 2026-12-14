@@ -1,4 +1,4 @@
-# Architecture — Vue d’ensemble
+# Architecture — Vue d'ensemble (HEEW)
 
 **Projet :** Smart Energy Analytics  
 **Groupe 4** · Domaine Énergie · UPC-FASI Master 1 · 2026  
@@ -6,20 +6,20 @@
 
 ## Vision métier
 
-Concevoir une plateforme Big Data d’**aide à la décision** pour une **gestion intelligente de la demande électrique**, avec une orientation stratégique vers les défis énergétiques de la **RDC** (référence métier : **SNEL**).
+Concevoir une plateforme Big Data pour **analyser, prévoir et optimiser** la consommation énergétique des **bâtiments**, avec une valorisation stratégique pour la **RDC**.
 
-Le terrain expérimental de données est le jeu **London SmartMeter** (UK Power Networks / London Datastore).  
-Ces données sont **britanniques** : elles ne constituent ni un jumeau du réseau SNEL, ni des mesures de consommation congolaise.
+Le terrain expérimental est **HEEW** (Arizona State University, États-Unis).  
+Ces données ne sont **ni** des mesures congolaises, **ni** des données du réseau SNEL.
 
-## Objectif technique
+## Objectif architectural
 
-Mettre en place une plateforme Modern Data Stack permettant d’ingérer, stocker, transformer et restituer des données de consommation électrique résidentielle à une granularité temporelle de **30 minutes**, afin de produire des KPIs de demande, de pointe et de profils utiles à la planification.
+Transformer les fichiers HEEW multi-sources en données analytiques fiables, historisées et documentées, puis en indicateurs utiles à la gestion énergétique des bâtiments.
 
-## Couches logiques (guide d’examen)
+## Couches logiques (guide UPC)
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
-│  Couche 6 — Restitution          Streamlit                      │
+│  Couche 6 — BI                   Streamlit                      │
 ├─────────────────────────────────────────────────────────────────┤
 │  Couche 5 — Analytics Eng.       dbt (staging / int / marts)    │
 ├─────────────────────────────────────────────────────────────────┤
@@ -27,58 +27,52 @@ Mettre en place une plateforme Modern Data Stack permettant d’ingérer, stocke
 ├─────────────────────────────────────────────────────────────────┤
 │  Couche 3 — Data Lake            GCS/S3 Bronze (Parquet)        │
 ├─────────────────────────────────────────────────────────────────┤
-│  Couche 2 — Ingestion / Orch.    Kestra + Python/Pandas (± stream)│
+│  Couche 2 — Ingestion / Orch.    Kestra + Python/Pandas         │
 ├─────────────────────────────────────────────────────────────────┤
 │  Couche 1 — IaC & Runtime        Terraform + Docker Compose     │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Diagramme visuel : [`architecture_globale.png`](architecture_globale.png)  
-Document Word de référence : [`02_architecture_globale_smart_energy.docx`](02_architecture_globale_smart_energy.docx)
+Diagramme : [`architecture_globale_heew.png`](architecture_globale_heew.png)  
+Word de référence : [`02_Architecture_globale_Groupe4_HEEW.docx`](02_Architecture_globale_Groupe4_HEEW.docx)
 
-## Flux cible (batch principal)
+## Flux cible (batch)
 
-1. **Extraction** depuis London Datastore (fichiers hors Git).
-2. **Orchestration** idempotente via Kestra (retries, planification).
-3. **Persistance Bronze** en Parquet sur object storage cloud (GCS préféré).
-4. **Chargement** vers BigQuery (zone staging / Silver).
-5. **Transformation dbt** : staging → intermediate → marts (star schema).
-6. **Optimisation DWH** : partitionnement temporel **et** clustering justifiés.
-7. **Restitution** Streamlit : visualisations temporelles et catégorielles (demande, pointes, profils).
+1. Télécharger l'archive Figshare ; enregistrer DOI, licence, date d'accès, empreintes.
+2. Inventorier fichiers, niveaux hiérarchiques, périodes et colonnes.
+3. Profiler lignes, doublons, manquants, unités, statut des valeurs.
+4. Bronze : préserver sources + manifeste de provenance (Parquet sur GCS/S3).
+5. Silver : parser dates, normaliser unités, distinguer observé / imputé / structurellement absent.
+6. Gold : faits/dimensions dbt ; agrégats horaires, journaliers, mensuels.
+7. Contrôler la cohérence hiérarchique (pas de double comptage).
+8. Publier KPIs et visualisations dans Streamlit.
 
-## Option streaming (ultérieure)
+## Hiérarchie HEEW (règle critique)
 
-Le dossier `streaming/` est réservé à une simulation éventuelle (Redpanda/Kafka).  
-Non activée en Phase 1.
+| Niveau | Traitement |
+|--------|------------|
+| Bâtiment | Niveau principal d'analyse |
+| Communauté | Agrégat de contrôle — ne pas l'ajouter aux bâtiments |
+| Région | Agrégat global — ne pas l'ajouter aux deux autres |
 
-## Choix technologiques retenus (cadrage)
+## Choix technologiques
 
-| Besoin | Choix | Alternative documentée |
-|--------|-------|------------------------|
+| Besoin | Choix | Alternative |
+|--------|-------|-------------|
 | IaC | Terraform | — |
 | Conteneurs | Docker Compose | — |
 | Orchestration | Kestra | Apache Airflow |
-| Ingestion initiale | Python / Pandas | — |
+| Ingestion | Python / Pandas | — |
 | Lake | GCS + Parquet | AWS S3 + Parquet |
-| Warehouse | BigQuery | Snowflake (hors scope actuel) |
+| Warehouse | BigQuery | — |
 | Transformations | dbt-bigquery | — |
-| BI | Streamlit | Looker Studio / Metabase |
+| BI | Streamlit | Looker Studio |
 | Streaming (option) | Kafka / Redpanda | — |
 
-## Périmètre métier / hors périmètre
-
-**Dans le périmètre :** aide à la planification, anticipation des pointes, profils de consommation, KPIs de demande, simulation conceptuelle de déplacement de charge (phases ultérieures).
-
-**Hors périmètre :** décision automatique de coupure / allotement de ménages ; invention de données SNEL ; présentation des résultats UK comme résultats RDC.
-
-## Non-objectifs de la Phase 1
+## Non-objectifs Phase 1
 
 - Pas de manifests Terraform exécutables.
 - Pas de DAGs / flows opérationnels.
 - Pas de modèles dbt compilables.
-- Pas de schéma de colonnes inventé.
-- Pas de jeux de données artificiels présentés comme réels.
-
-## Prochaine mise à jour documentaire
-
-Après inspection réelle du dataset : ajouter `data-contract.md` (entités, granularité, clés candidates) **uniquement** à partir des fichiers observés.
+- Pas de téléchargement massif automatique de HEEW.
+- Pas de schéma de colonnes inventé au-delà de la documentation publiée.

@@ -1,47 +1,43 @@
-# Architecture médallion (Bronze / Silver / Gold)
+# Architecture médallion (Bronze / Silver / Gold) — HEEW
 
-**Statut :** cadrage Phase 1 — conventions de dépôt uniquement.  
-**Contexte métier :** KPIs de demande électrique / pointes / profils (orientation SNEL–RDC ; données expérimentales London SmartMeter).
+**Statut :** cadrage Phase 1.  
+**Contexte :** gestion énergétique des bâtiments ; terrain expérimental HEEW (ASU / USA) ; valorisation RDC.
 
 ## Principes
 
-Le projet adopte une architecture **médallion** alignée sur le Data Lake (Bronze) et le Data Warehouse BigQuery (Silver / Gold via dbt).
+| Couche | Emplacement cible | Contenu attendu | Outil |
+|--------|-------------------|-----------------|-------|
+| **Bronze** | GCS/S3 (Parquet) + `data/bronze/` | Sources HEEW préservées, provenance, lots, partitions | Ingestion + orchestration |
+| **Silver** | BigQuery (+ cache `data/silver/`) | Typage, unités, statut observé/imputé/absent structurel | dbt staging / intermediate |
+| **Gold** | BigQuery (+ cache `data/gold/`) | Faits & dimensions : énergie bâtiment, météo, communautés | dbt marts |
 
-| Couche | Emplacement cible | Contenu attendu | Outil principal |
-|--------|-------------------|-----------------|-----------------|
-| **Bronze** | GCS/S3 (Parquet) + miroir local `data/bronze/` | Données brutes ou quasi-brutes, schéma proche de la source UK, historisées | Ingestion + orchestration |
-| **Silver** | BigQuery (+ cache local optionnel `data/silver/`) | Données nettoyées, typées, dédupliquées, prêtes à l’analyse de demande | dbt `staging` / `intermediate` |
-| **Gold** | BigQuery (+ cache local optionnel `data/gold/`) | Marts métiers : faits et dimensions pour KPIs de pointe, profils, tarifs | dbt `marts` |
-
-## Mapping avec dbt
+## Mapping dbt
 
 ```text
-Bronze (Lake Parquet — London SmartMeter)
-        │  sources dbt
-        ▼
-dbt/models/staging/        →  Silver léger (stg_*)
+Bronze (HEEW Parquet)
         │
         ▼
-dbt/models/intermediate/   →  Silver enrichi (int_*)
+dbt/models/staging/        →  stg_*
         │
         ▼
-dbt/models/marts/          →  Gold (fact_*, dim_*) — aide à la décision
+dbt/models/intermediate/   →  int_*
+        │
+        ▼
+dbt/models/marts/          →  fact_* / dim_*
 ```
 
-## Zones locales `data/`
+## Contrôles qualité prévus
 
-Les dossiers `data/raw|bronze|silver|gold` servent au **développement local** et aux caches.  
-Ils sont **exclus du versioning Git** (voir `.gitignore`). Seuls `.gitkeep` et README de dossier sont conservés.
+- Provenance (fichier, version, date d'ingestion)
+- Statut des valeurs (observé / imputé / absence structurelle)
+- Disponibilité des équipements (pas de PV ≠ panne)
+- Unicité clé bâtiment-heure (selon schéma réel)
+- Unités (ne pas additionner kW, Ton, mmBtu sans conversion)
+- Hiérarchie (pas de double comptage)
+- Tests dbt + pytest
 
-## Qualité & gouvernance (prévues, non implémentées)
+## Avertissements
 
-- Tests dbt : `unique`, `not_null`, `relationships`, tests custom dans `dbt/tests/`.
-- Partitionnement temporel et clustering sur les tables Gold BigQuery.
-- Indicateur de **taux de complétude** des séries temporelles (KPI qualité).
-- Documentation du lineage dbt (à capturer dans `docs/` en fin de projet).
-
-## Avertissement schéma & géographie
-
-- Aucune colonne physique n’est définie ici : inspection réelle du dataset requise.
-- Les marts Gold décrivent des phénomènes observés sur des données **londoniennes**.
-- L’adaptation à la RDC / SNEL est une **perspective de transfert méthodologique**, pas une affirmation de couverture réseau congolaise.
+- Aucune colonne physique inventée avant inspection des fichiers.
+- Les marts Gold décrivent des phénomènes observés sur des données **américaines (ASU)**.
+- L'adaptation RDC est une **perspective méthodologique**, pas une couverture terrain congolaise.

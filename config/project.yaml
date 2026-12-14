@@ -1,7 +1,5 @@
 # Smart Energy Analytics — project configuration (non-secret)
 # Capstone Big Data Analytics | UPC-FASI | Master 1 | Groupe 4 | 2026
-#
-# Values here are organisational defaults. Secrets belong in .env only.
 
 project:
   name: smart-energy-analytics
@@ -9,28 +7,28 @@ project:
   domain: energy
   academic_year: 2026
   institution: UPC-FASI
-  vision: demand-side-management-decision-support
-  business_reference: SNEL
+  vision: building-energy-analytics-forecasting-optimization
   geographic_ambition: DRC
-  experimental_geography: United Kingdom (London)
+  experimental_geography: United States (Arizona State University)
 
 dataset:
-  name: london-smart-meter-energy-consumption
-  provider: UK Power Networks
-  source: London Datastore
-  source_url: https://data.london.gov.uk/dataset/smartmeter-energy-consumption-data-in-london-households-vqm0d
-  catalog_url: https://www.data.gov.uk/dataset/df8e55d4-c6d0-498e-abd8-f4c678766cbe/smartmeter-energy-consumption-data-in-london-households1
-  # schema_inspected: false  # set true only after real file inspection
-  expected_grain: 30min
-  indicative_rows: 167000000
-  indicative_households: 5567
-  period: 2011-11 to 2014-02
-  unit: kWh
-  csv_parts_indicative: 168
-  # columns: []  # DO NOT invent columns — populate after inspection
+  name: HEEW
+  full_name: Hierarchical Energy, Emissions and Weather Dataset
+  publication: Dong et al. (2025), Scientific Data
+  article_doi: https://doi.org/10.1038/s41597-025-06010-8
+  figshare_doi: https://doi.org/10.6084/m9.figshare.28425647
+  github: https://github.com/hanjiang98/HEEW-dataset
+  # schema_inspected: false
+  expected_grain: hourly
+  indicative_records: 11987328
+  indicative_buildings: 147
+  indicative_communities: 4
+  indicative_files: 152
+  period: 2014-01-01 to 2022-12-31
   disclaimer: >
-    UK experimental dataset only. Not SNEL operational data.
-    Do not present London results as Congolese results.
+    ASU / USA experimental dataset only. Not Congolese building data.
+    Do not present HEEW results as DRC results. Respect hierarchy
+    (building / community / region) to avoid double counting.
 
 architecture:
   orchestrator: kestra
@@ -47,16 +45,23 @@ medallion:
   silver: bigquery
   gold: bigquery_marts
 
+dimensional_model_proposed:
+  - fact_building_energy_hourly
+  - fact_community_energy_hourly
+  - fact_weather_hourly
+  - dim_time
+  - dim_building
+  - dim_community
+  - dim_energy_metric
+
 kpis_planned:
-  - total_energy_kwh
-  - avg_consumption_per_household
-  - estimated_avg_power_kw
-  - observed_max_power
-  - peak_hour
+  - avg_electricity_kw
+  - observed_peak_power
+  - estimated_electric_energy
+  - pv_production
+  - pv_coverage_rate
   - peak_to_average_ratio
-  - load_factor
-  - peak_hours_share
-  - tariff_group_comparison
+  - consumption_per_building
+  - weather_energy_association
   - demand_forecast_mae
   - data_completeness_rate
-  # values: compute only after ingestion and validation

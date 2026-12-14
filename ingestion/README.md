@@ -1,15 +1,16 @@
 # ingestion/
 
-Code responsable de l’**extraction**, de la validation minimale et du chargement  
-vers la couche Bronze (Parquet sur GCS/S3).
+Code d'**extraction**, validation minimale et chargement vers la couche Bronze (Parquet sur GCS/S3) pour le dataset **HEEW**.
 
 ## Phase 1
 
-Dossier réservé — **aucun pipeline fonctionnel** n’est livré ici.  
-L’implémentation est prévue aux Jours 5–7 du guide d’examen.
+Dossier réservé — **aucun pipeline fonctionnel**.  
+Implémentation prévue aux Jours 5–7.
 
-## Principes à respecter (phases suivantes)
+## Principes (phases suivantes)
 
 - Idempotence des chargements.
-- Aucun secret en dur.
-- Pas de schéma inventé avant inspection réelle du dataset.
+- Manifeste de provenance (fichier, version, date).
+- Respect de la hiérarchie bâtiments / communautés / région.
+- Distinction observé / imputé / absence structurelle.
+- Aucun secret en dur ; pas de schéma inventé avant inspection réelle.
