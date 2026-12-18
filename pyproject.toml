@@ -1,0 +1,72 @@
+# =============================================================================
+# Smart Energy Analytics — dépendances Python (uv)
+# Capstone UPC-FASI | Groupe 4 | 2026
+#
+# Installation documentée :
+#   uv sync
+#   uv run pytest
+#   uv run python -m sea_ingestion --help
+# =============================================================================
+
+[project]
+name = "smart-energy-analytics"
+version = "0.2.0"
+description = "Plateforme Big Data HEEW — ingestion, dbt, dashboard (UPC-FASI Groupe 4)"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+  { name = "Groupe 4 — UPC FASI" },
+]
+dependencies = [
+  # Config & HTTP
+  "python-dotenv>=1.0.1,<2",
+  "pyyaml>=6.0.1,<7",
+  "requests>=2.32.0,<3",
+  # Traitement données (chunks / Parquet)
+  "pandas>=2.2.0,<3",
+  "pyarrow>=16.0.0,<19",
+  # GCP
+  "google-cloud-storage>=2.18.0,<3",
+  "google-cloud-bigquery>=3.25.0,<4",
+  "db-dtypes>=1.2.0,<2",
+  # Analytics engineering (CLI locale / conteneur dbt)
+  "dbt-core>=1.8.0,<1.10",
+  "dbt-bigquery>=1.8.0,<1.10",
+  # Dashboard
+  "streamlit>=1.37.0,<2",
+  "plotly>=5.22.0,<6",
+  # Prévision simple (séparation temporelle)
+  "scikit-learn>=1.5.0,<2",
+  "numpy>=1.26.0,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2.0,<9",
+  "ruff>=0.6.0,<1",
+]
+
+[project.scripts]
+sea-ingest = "sea_ingestion.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ingestion/sea_ingestion"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"ingestion/sea_ingestion" = "sea_ingestion"
+
+[tool.uv]
+package = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["ingestion"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

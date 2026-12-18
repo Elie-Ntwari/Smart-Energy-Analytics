@@ -3,392 +3,435 @@
 ![UPC-FASI](https://img.shields.io/badge/UPC-FASI-0B3A5C?style=flat-square)
 ![Master 1](https://img.shields.io/badge/Master%201-Big%20Data%20Analytics-1B6CA8?style=flat-square)
 ![Groupe 4](https://img.shields.io/badge/Groupe-4-2E8B57?style=flat-square)
-![Energie](https://img.shields.io/badge/Domaine-Energie-C47A11?style=flat-square)
-![2026](https://img.shields.io/badge/Annee-2026-34495E?style=flat-square)
 ![HEEW](https://img.shields.io/badge/Dataset-HEEW-6B4C9A?style=flat-square)
-![Phase 1](https://img.shields.io/badge/Phase-1%20Cadrage-yellow?style=flat-square)
+![Stack](https://img.shields.io/badge/Stack-GCP%20%7C%20Kestra%20%7C%20dbt%20%7C%20Streamlit-C47A11?style=flat-square)
 
-**Plateforme Big Data pour l'analyse, la prévision et l'optimisation de la consommation énergétique des bâtiments**
+**Plateforme Big Data pour l’analyse, la prévision et l’optimisation de la consommation énergétique des bâtiments**
 
-Orientation stratégique : valorisation pour les bâtiments en **République Démocratique du Congo**  
-Terrain expérimental : dataset **HEEW** (Arizona State University, États-Unis) — *non assimilé à des mesures congolaises*
+Valorisation stratégique : bâtiments en **République Démocratique du Congo**  
+Terrain expérimental : dataset **HEEW** (Arizona State University, États-Unis) — *jamais assimilé à des mesures congolaises*
 
 ![Architecture HEEW — Modern Data Stack](docs/architecture/architecture_globale_heew.png)
 
-*Figure — Flux batch reproductible (streaming facultatif). Diagramme officiel Groupe 4.*
+> **Rôle de ce manuel :** permettre à un étudiant de cloner le dépôt et de reproduire la plateforme.  
+> **Les commandes ci-dessous sont à exécuter par vous.** L’agent d’implémentation ne lance ni Terraform apply, ni Docker, ni téléchargement HEEW complet, ni dbt/Streamlit.
 
 ---
 
-## 1. Présentation du projet
+## 1. Présentation et problématique
 
-**Smart Energy Analytics** vise à concevoir une plateforme de données capable de :
+**Smart Energy Analytics** centralise des séries horaires multi-énergies, météo et photovoltaïque pour :
 
-- comprendre les **profils énergétiques** des bâtiments ;
-- analyser les **facteurs associés** à la consommation (calendrier, météo, multi-énergies) ;
-- anticiper les **périodes de forte demande** ;
-- évaluer la contribution de la **production photovoltaïque** ;
-- préparer des **stratégies de gestion énergétique** transposables méthodologiquement aux bâtiments en RDC.
+- comprendre les profils de consommation ;
+- anticiper les pointes ;
+- évaluer la contribution solaire (si unités/périmètres compatibles) ;
+- préparer des stratégies de gestion énergétique **méthodologiquement** transposables à des bâtiments en RDC.
 
-Secteurs potentiellement concernés (valorisation RDC) : universités et écoles, hôpitaux, administrations, commerces, bureaux, installations solaires et micro-réseaux.
+> Ce n’est **pas** un système de pilotage du réseau SNEL.  
+> C’est un **outil analytique** à l’échelle des **bâtiments**.
 
-> Ce n'est **pas** une plateforme de pilotage du réseau de distribution SNEL.  
-> C'est un **outil analytique** de compréhension, prévision et aide à la décision à l'échelle des **bâtiments**.
+### Problématique
 
-**Phase actuelle : Phase 1 — Cadrage & Architecture.**  
-Aucun pipeline opérationnel, modèle dbt exécutable ou dashboard fonctionnel n'est livré à ce stade.
+> Comment une plateforme Big Data exploitant des données temporelles multi-énergies, météorologiques et photovoltaïques de bâtiments peut-elle aider les gestionnaires d’infrastructures à comprendre les facteurs de consommation, anticiper les périodes de forte demande, évaluer la contribution de la production solaire et concevoir des stratégies de gestion énergétique adaptées aux bâtiments en RDC ?
+
+### Groupe 4
+
+| # | Nom |
+|---|-----|
+| 1 | **NTWARI BENITO ELIE** |
+| 2 | **SEDOU DIANE LEGBIANE** |
+| 3 | **LUMPUNGU YAKAHUMBU JOELSTONE** |
+
+Titulaire : Professeur **Mukenze N.J.** — UPC-FASI Master 1 Big Data Analytics — 2026.
 
 ---
 
-## 2. Contexte académique (UPC)
+## 2. Dataset HEEW (scientifique)
 
 | Élément | Détail |
 |---------|--------|
-| Université | Université Protestante au Congo (**UPC**) |
-| Faculté | Sciences Informatiques (**FASI**) |
-| Niveau | Master 1 |
-| Cours | Big Data Analytics |
-| Type | Capstone — examen pratique de fin de semestre |
-| Année | 2026 |
-| Titulaire | Professeur **Mukenze N.J.** |
-| Guide | [`guide-examen-big-data-upc-2026.pdf`](guide-examen-big-data-upc-2026.pdf) |
-
-Le Capstone exige une plateforme **end-to-end** Modern Data Stack : IaC, conteneurisation, ingestion/orchestration, Data Lake, Data Warehouse, dbt et restitution décisionnelle.
-
----
-
-## 3. Groupe 4 — Membres
-
-| # | Nom complet |
-|---|-------------|
-| 1 | **LUMPUNGU YAKAUMBU JOEL STONE** |
-| 2 | **NTWARI BENITO ELIE** |
-| 3 | **SEDOU LEGBIANDE DIANE** |
-
-Domaine retenu : **Énergie**.
-
----
-
-## 4. Contexte énergétique et intérêt pour la RDC
-
-Les universités, hôpitaux, administrations et bâtiments commerciaux ont besoin d'une alimentation électrique **planifiée**. En RDC, les enjeux d'accès, de continuité de service et de contraintes d'infrastructure rendent utile une meilleure connaissance des profils de demande.
-
-À l'échelle d'un **bâtiment**, des données horaires peuvent aider à :
-
-- repérer les pointes de consommation ;
-- réduire les usages non essentiels ;
-- planifier les équipements de secours (groupes électrogènes) ;
-- évaluer l'apport potentiel du solaire ;
-- améliorer la gestion énergétique globale du site.
-
-La [Banque mondiale](https://documents.worldbank.org/curated/en/104841647238131573/pdf/Democratic-Republic-of-Congo-Expanding-Access-to-Electricity-and-Services.pdf) décrit les défis structurels du secteur électrique congolais. Ce contexte **justifie l'intérêt** d'outils de mesure et de planification, **sans** signifier que HEEW décrit le réseau ou les bâtiments de la RDC.
-
----
-
-## 5. Problématique métier
-
-> **Comment une plateforme Big Data exploitant des données temporelles multi-énergies, météorologiques et photovoltaïques de bâtiments peut-elle aider les gestionnaires d'infrastructures à comprendre les facteurs de consommation, anticiper les périodes de forte demande, évaluer la contribution de la production solaire et concevoir des stratégies de gestion énergétique adaptées aux bâtiments en RDC ?**
-
-**Question opérationnelle :** peut-on caractériser et prévoir la demande horaire d'un bâtiment à partir de son historique énergétique, du calendrier et des conditions météorologiques, puis simuler des scénarios d'efficacité énergétique ou d'autoconsommation solaire ?
-
-### Ce que le projet cherche à démontrer
-
-| Objectif d'aide à la décision | Non-objectif |
-|-------------------------------|--------------|
-| Réduire le gaspillage électrique au niveau bâtiment | Décider automatiquement des coupures ménages/réseau |
-| Planifier l'utilisation des équipements | Piloter en temps réel le réseau SNEL |
-| Identifier les périodes de forte consommation | Détecter surcharges de transformateurs SNEL |
-| Améliorer la gestion énergétique des bâtiments | Remplacer les données locales congolaises |
-| Planifier groupes électrogènes et panneaux solaires | Affirmer des résultats RDC à partir de données ASU |
-| Anticiper les besoins énergétiques | Inventer des mesures d'incidents / incendies |
-
----
-
-## 6. Objectifs
-
-### Objectifs généraux
-
-1. Centraliser et historiser les mesures énergétiques et météorologiques horaires.
-2. Comparer les profils de consommation entre bâtiments et communautés.
-3. Identifier les périodes de pointe et les profils atypiques.
-4. Étudier les relations entre consommation, météo, refroidissement et production photovoltaïque.
-5. Prévoir la demande à court terme et évaluer les erreurs de prévision.
-6. Simuler des scénarios de gestion des usages et de contribution photovoltaïque.
-7. Concevoir une architecture reproductible et extensible à des données congolaises.
-
-### Objectifs spécifiques (Capstone)
-
-| # | Objectif | Horizon |
-|---|----------|---------|
-| 1 | Cadrage, dataset HEEW, architecture et dépôt Git | Jours 1–2 |
-| 2 | Terraform + Docker Compose | Jours 3–4 |
-| 3 | Ingestion HEEW → Lake Bronze (Parquet) + chargement DWH | Jours 5–7 |
-| 4 | dbt Silver/Gold, tests, partitionnement/clustering | Jours 8–10 |
-| 5 | Dashboard Streamlit (≥ 2 visualisations métiers) | Jours 11–12 |
-| 6 | Industrialisation, vidéo, soumission | Jour 13 |
-
----
-
-## 7. Dataset officiel — HEEW
-
-| Caractéristique | Description |
-|-----------------|-------------|
-| Nom | **HEEW** — Hierarchical Energy, Emissions and Weather Dataset |
-| Publication | Dong et al. (2025), *Scientific Data*, Nature |
+| Nom | Hierarchical Energy, Emissions and Weather (HEEW) |
+| Publication | Dong et al. (2025), *Scientific Data* |
 | Article | https://doi.org/10.1038/s41597-025-06010-8 |
-| Téléchargement | https://doi.org/10.6084/m9.figshare.28425647 |
+| Figshare | https://doi.org/10.6084/m9.figshare.28425647 |
 | Code auteurs | https://github.com/hanjiang98/HEEW-dataset |
-| Volume annoncé | **11 987 328** enregistrements |
-| Périmètre | **147** bâtiments, **4** communautés agrégées, **1** niveau régional |
-| Période | 1er janvier 2014 – 31 décembre 2022 |
-| Fréquence | **Horaire** |
-| Organisation | **152** fichiers selon la publication |
-| Origine | Arizona State University (États-Unis) + météo National Weather Service |
+| Volume annoncé | ~11 987 328 enregistrements horaires |
+| Périmètre | 147 bâtiments, 4 communautés, 1 région |
+| Période | 2014-01-01 → 2022-12-31 |
+| Fichiers | 152 CSV (`BN###`, `CN##`, `Total_energy`, `Total_weather`) |
+
+Dictionnaire : [`docs/data_dictionary/heew_glossary.md`](docs/data_dictionary/heew_glossary.md).
 
 ---
 
-## 8. Variables et richesse multidimensionnelle
+## 3. Limites et précautions
 
-Variables documentées par la publication (disponibilité **non garantie** pour tous les bâtiments) :
-
-| Dimension | Variables | Analyses possibles |
-|-----------|-----------|-------------------|
-| Temps | Year, Month, Day, Hour, Weekday | Saisonnalité, profils horaires, pointes |
-| Bâtiment / communauté | Building ID, Community ID, niveau régional | Comparaisons et agrégations hiérarchiques |
-| Énergie | Electricity (kW), Cooling (Ton), Heat (mmBtu), Total Energy | Demande multi-énergie |
-| Production | PV (kW) | Production solaire et contribution |
-| Météo | Température, point de rosée, humidité, vent, rafales, pression, précipitations | Facteurs météorologiques |
-| Environnement | Émissions nettes estimées de GES | Empreinte estimée (non mesurée bâtiment par bâtiment) |
-
-**Aucune colonne inventée.** Le dictionnaire physique sera figé après inspection réelle des fichiers HEEW.
+1. **Géographie :** HEEW = ASU / USA, **pas** la RDC.  
+2. **Hiérarchie :** ne jamais additionner bâtiment + communauté + région.  
+3. **Disponibilité partielle :** PV, chauffage, refroidissement selon équipements.  
+4. **Météo :** grain régional — ne pas inventer une météo « par bâtiment ».  
+5. **GES :** `Emission` est **estimé**, pas mesuré bâtiment par bâtiment.  
+6. **Imputations :** HEEW publié est une version nettoyée ; distinguer observé / imputé / absence structurelle dès que les flags le permettent.  
+7. **Aucune colonne inventée** au-delà du glossaire publié + métadonnées d’ingestion.
 
 ---
 
-## 9. Limites et précautions scientifiques
-
-1. **Géographie :** HEEW = bâtiments ASU (USA), pas la RDC.
-2. **Hiérarchie :** les 11 987 328 enregistrements incluent bâtiments + communautés + région. **Ne jamais additionner** ces niveaux comme des entités indépendantes (double comptage).
-3. **Disponibilité partielle :** PV, chauffage et refroidissement dépendent des équipements installés.
-4. **Météo :** souvent disponible au niveau communauté/région, pas nécessairement par bâtiment.
-5. **Imputations :** distinguer mesures **observées**, valeurs **imputées**, valeurs **corrigées** et **absences structurelles**.
-6. **GES :** émissions **estimées**, pas une mesure directe par bâtiment.
-7. **Climat :** Arizona ≠ Kinshasa — aucun transfert de modèle sans données locales et recalibrage.
-
----
-
-## 10. Applications potentielles en RDC
-
-| Secteur | Application potentielle | Données locales nécessaires |
-|---------|-------------------------|-----------------------------|
-| Universités | Comparer bâtiments, horaires, salles, laboratoires | Compteurs, calendrier, inventaire équipements |
-| Hôpitaux | Prévoir besoins ; planifier secours/solaire pour charges critiques | Mesures par service, équipements de secours |
-| Administrations | Identifier usages élevés ; optimiser horaires d'équipements | Compteurs, horaires, surfaces |
-| Commerces / bureaux | Optimiser climatisation, éclairage, occupation | Sous-comptage, occupation |
-| Micro-réseaux solaires | Correspondance production PV / demande | PV local, batteries, météo, réseau |
-
-### Données locales à constituer pour une vraie application RDC
-
-- Compteurs électriques par bâtiment et sous-compteurs
-- Caractéristiques des bâtiments et horaires d'occupation
-- Température et humidité locales
-- Production photovoltaïque, batteries, groupes électrogènes
-- Tarifs et historiques d'interruption électrique
-
-Les résultats calculés sur HEEW resteront des résultats **américains (ASU)**, même si la valorisation stratégique vise la RDC.
-
----
-
-## 11. KPIs métier envisagés
-
-Aucune valeur chiffrée n'est inventée. Les formules seront confirmées après inspection des unités et conventions HEEW.
-
-| KPI | Définition proposée |
-|-----|---------------------|
-| Consommation électrique moyenne | Moyenne de Electricity (kW), après confirmation sémantique |
-| Puissance maximale observée | Maximum horaire de Electricity (kW) |
-| Énergie électrique estimée | Intégration puissance horaire (kW × 1 h), si l'unité le confirme |
-| Production photovoltaïque | PV (kW), selon périmètre disponible |
-| Taux de couverture PV | PV / demande, uniquement si périmètres compatibles |
-| Ratio pointe / moyenne | Puissance max / puissance moyenne |
-| Consommation par bâtiment | Agrégation par Building ID |
-| Relation météo–consommation | Analyse statistique charge ↔ variables météo |
-| MAE de prévision | Erreur absolue moyenne observé vs prédit |
-| Taux de complétude | Observé / attendu, en distinguant les imputations |
-
----
-
-## 12. Architecture technique — Modern Data Stack
-
-Conformité au guide UPC 2026 :
-
-| Couche | Technologies | Responsabilités |
-|--------|--------------|-----------------|
-| 1. Infrastructure & IaC | **Terraform**, **Docker Compose**, GCS/S3, BigQuery | Provisionner, isoler secrets, reproductibilité |
-| 2. Ingestion & orchestration | **Python/Pandas**, **Kestra** (ou Airflow) | Inventaire, validation, ingestion, traçabilité |
-| 3. Data Lake Bronze | **GCS/S3**, **Parquet** | Préserver sources et provenance |
-| 4. Warehouse Silver/Gold | **BigQuery** | Nettoyage, typage, unités, hiérarchie |
-| 5. Analytics Engineering | **dbt** | Faits/dimensions, tests, lineage |
-| 6. BI | **Streamlit** | Profils, météo, solaire, prévisions, scénarios |
-| Option | Kafka / Redpanda | Simulation streaming facultative |
-
----
-
-## 13. Diagramme d'architecture
-
-[Voir le diagramme d'architecture HEEW](docs/architecture/architecture_globale_heew.png)
-
-![Architecture globale HEEW](docs/architecture/architecture_globale_heew.png)
+## 4. Architecture globale
 
 ```text
-HEEW (Figshare) — énergie, PV, météo, émissions
-        │
-        ▼
- Ingestion Python/Pandas  +  Orchestration Kestra
-        │
-        ▼
- Bronze — GCS/S3 (CSV préservés + Parquet)
-        │
-        ▼
- Silver — BigQuery (nettoyage, unités, statut observé/imputé)
-        │
-        ▼
- Gold — BigQuery marts dbt (faits & dimensions)
-        │
-        ▼
- Streamlit — profils, météo, solaire, prévisions, scénarios
+HEEW (Figshare)
+   → Python/Pandas (inspection, validation, Parquet)
+   → Bronze GCS (source + parquet + metadata + reports)
+   → BigQuery sea_raw
+   → dbt → sea_silver → sea_gold
+   → Streamlit (lecture Gold)
+Orchestration : Kestra v1.1 (lancement manuel pour la démo)
+IaC : Terraform (bucket Bronze + 3 datasets BQ)
 ```
 
----
-
-## 14. Modèle dimensionnel envisagé (cadrage)
-
-Proposition conceptuelle de star schema.  
-Ces noms sont des **modèles analytiques proposés**, pas des colonnes sources garanties.
-
-| Table | Grain | Contenu envisagé |
-|-------|-------|------------------|
-| `fact_building_energy_hourly` | Bâtiment × heure | Electricity, PV, Cooling, Heat, Total Energy, GHG estimé, clés, provenance |
-| `fact_community_energy_hourly` | Communauté × heure | Agrégats de contrôle (ne pas additionner aux bâtiments) |
-| `fact_weather_hourly` | Communauté × heure | Température, humidité, vent, pression, précipitations |
-| `dim_time` | Une ligne par heure | Timestamp, année, mois, jour, heure, weekday |
-| `dim_building` | Une ligne par bâtiment | Building ID, Community ID, attributs disponibles |
-| `dim_community` | Une ligne par communauté | Community ID, niveau d'agrégation |
-| `dim_energy_metric` | Une ligne par mesure | Nom, unité, description, disponibilité |
-
-**Règle météo :** ne pas dupliquer artificiellement les observations météo pour prétendre disposer de mesures individuelles par bâtiment si elles n'existent qu'au niveau communauté/région.
-
-**Règle hiérarchie :**
-
-| Niveau | Traitement |
-|--------|------------|
-| Bâtiment | Niveau principal d'analyse |
-| Communauté | Agrégat de contrôle — ne pas l'ajouter aux bâtiments |
-| Région | Agrégat global — ne pas l'ajouter aux deux autres |
+Détails : [`docs/architecture/overview.md`](docs/architecture/overview.md) · Audit : [`docs/operations/audit_depot.md`](docs/operations/audit_depot.md).
 
 ---
 
-## 15. Arborescence du dépôt
+## 5. Technologies (justification)
 
-Arborescence alignée sur le **guide UPC 2026** :
+| Techno | Rôle |
+|--------|------|
+| Terraform | Provisionnement reproductible GCS + BigQuery |
+| Docker Compose | Kestra, Postgres, outils, Streamlit |
+| Kestra 1.1 | Orchestration visuelle pour la soutenance |
+| Python / Pandas / PyArrow | Ingestion chunkée, contrôles scientifiques |
+| GCS | Data Lake Bronze |
+| BigQuery | RAW / SILVER / GOLD |
+| dbt-bigquery | Typage, marts, tests, lineage |
+| Streamlit + Plotly | Restitution décisionnelle |
+| uv | Gestion des dépendances Python |
+| GitHub Actions | CI uniquement (pas de déploiement cloud) |
+
+---
+
+## 6. Arborescence commentée
 
 ```text
-├── .github/workflows/       # (Optionnel) Pipeline CI/CD GitHub Actions
-├── config/                  # Fichiers de configuration généraux
-├── dbt/                     # Projet dbt (models, macros, tests, dbt_project.yml)
-│   ├── models/
-│   │   ├── staging/         # Nettoyage et typage (stg_)
-│   │   └── marts/           # Faits et dimensions (fact_, dim_)
-│   └── tests/               # Tests dbt personnalisés
-├── orchestration/           # DAGs Kestra / Airflow
-├── streaming/               # Option streaming (Kafka / Redpanda)
-├── terraform/               # main.tf, variables.tf, outputs.tf
-├── dashboard/               # Streamlit
-├── docs/                    # Cadrage, architecture, diagrammes
-│   ├── cadrage/
-│   │   └── 01_Fiche_de_cadrage_Groupe4_HEEW.docx
-│   └── architecture/
-│       ├── 02_Architecture_globale_Groupe4_HEEW.docx
-│       └── architecture_globale_heew.png
-├── .env.example
-├── .gitignore
+├── .github/workflows/ci.yml     # CI : pytest, YAML, compose, dbt parse
+├── config/project.yaml          # Config non secrète
+├── dashboard/                   # Streamlit (Gold)
+├── dbt/                         # staging / intermediate / marts
+├── docs/                        # cadrage, architecture, ops, sécurité…
+├── ingestion/sea_ingestion/     # Package Python d’ingestion
+├── orchestration/flows/         # Flows Kestra 01→06
+├── scripts/                     # setup-kestra-secret.ps1, env-check.ps1
+├── terraform/                   # IaC GCP
+├── tests/                       # pytest (données synthétiques)
+├── .env.example                 # Modèle sans secrets
 ├── docker-compose.yml
 ├── Makefile
+├── pyproject.toml
 └── README.md
 ```
 
-Détail : [`docs/folders.md`](docs/folders.md).
+---
+
+## 7. Prérequis (Windows)
+
+- Windows 10/11 + **PowerShell**
+- **Docker Desktop** (backend WSL2 recommandé)
+- **uv** : https://docs.astral.sh/uv/
+- **Terraform** ≥ 1.5
+- Compte GCP + clé JSON du SA déjà fourni (hors dépôt)
+- Optionnel : Git Bash / Make pour les cibles `make`
+
+Projet GCP :
+
+| Variable | Valeur |
+|----------|--------|
+| `GCP_PROJECT_ID` | `project-0b3bad03-dba0-4bba-ac3` |
+| `GCP_PROJECT_NUMBER` | `423037641046` |
+| `GCP_REGION` | `us-central1` |
+| `GCP_LOCATION` | `US` |
+| Service account | `bigdata-examen-elie@project-0b3bad03-dba0-4bba-ac3.iam.gserviceaccount.com` |
 
 ---
 
-## 16. Documentation du projet
+## 8. Créer le `.env`
 
-| Document | Rôle | Lien |
-|----------|------|------|
-| Fiche de cadrage HEEW | Vision métier, problématique, dataset, KPIs, limites | [Consulter la fiche de cadrage](docs/cadrage/01_Fiche_de_cadrage_Groupe4_HEEW.docx) |
-| Architecture globale HEEW | Couches MDS, modèle dimensionnel, qualité, flux | [Consulter l'architecture globale](docs/architecture/02_Architecture_globale_Groupe4_HEEW.docx) |
-| Diagramme | Schéma visuel des 6 couches | [Voir le diagramme](docs/architecture/architecture_globale_heew.png) |
-| Vue d'ensemble Markdown | Synthèse technique | [`docs/architecture/overview.md`](docs/architecture/overview.md) |
-| Médallion | Bronze / Silver / Gold | [`docs/architecture/medallion.md`](docs/architecture/medallion.md) |
-| Guide UPC 2026 | Exigences pédagogiques | [`guide-examen-big-data-upc-2026.pdf`](guide-examen-big-data-upc-2026.pdf) |
-
----
-
-## 17. Installation et démarrage (Phase 1)
-
-```bash
-git clone https://github.com/Elie-Ntwari/Smart-Energy-Analytics.git
-cd Smart-Energy-Analytics
-
-cp .env.example .env
-# Éditer .env — ne jamais committer de secrets
-
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
-
-docker compose config
+```powershell
+cd C:\Users\...\Smart_Energy_Analytics
+Copy-Item .env.example .env
+# Le fichier .env est déjà pré-rempli avec le projet GCP Groupe 4.
+# Éditez-le pour renseigner les chemins credentials.
 ```
 
-Les cibles `make up`, `make ingest`, `make dbt-run`, `make dashboard` seront activées aux phases suivantes.  
-**Ne pas télécharger automatiquement l'intégralité du dataset HEEW** dans cette phase.
+**Résultat attendu :** fichier `.env` présent, non versionné.
 
 ---
 
-## 18. Sécurité et reproductibilité
+## 9. Chemin JSON du service account
 
-- `.env` ignoré ; seul `.env.example` (sans secrets) est versionné.
-- Interdit dans Git : credentials, CSV/Parquet volumineux HEEW, states Terraform sensibles.
-- Documenter DOI, licence, date d'accès et empreintes des fichiers lors de l'ingestion.
-- Reproductibilité cible (Jour 13) : clone vierge → config → Terraform → pipeline → dbt → Streamlit.
-- Intégrité académique : attribution obligatoire ; tolérance zéro sur le plagiat (guide UPC).
+Dans `.env` :
 
----
+```env
+GCP_CREDENTIALS_PATH=C:\chemin\vers\bigdata-examen-elie.json
+GOOGLE_APPLICATION_CREDENTIALS=C:\chemin\vers\bigdata-examen-elie.json
+```
 
-## 19. Feuille de route (14 jours)
+Ne jamais coller le contenu JSON dans Git.
 
-| Jours | Phase | Statut |
-|------:|-------|--------|
-| 1–2 | Cadrage & architecture (HEEW) | **En cours (Phase 1)** |
-| 3–4 | Infrastructure Terraform + Docker Compose | À venir |
-| 5–7 | Ingestion HEEW & Data Lake + chargement DWH | À venir |
-| 8–10 | dbt, partitionnement, clustering, tests | À venir |
-| 11–12 | Dashboard Streamlit | À venir |
-| 13 | Industrialisation, vidéo, soumission | À venir |
-| 14 | Peer reviewing | À venir |
+**Vérification :**
+
+```powershell
+.\scripts\env-check.ps1
+```
 
 ---
 
-## 20. Références scientifiques et techniques
+## 10. Secret Kestra (`SECRET_GCP_CREDS`)
 
-1. Dong et al. (2025). *A hierarchical dataset on multiple energy consumption and PV generation with emissions and weather information.* Scientific Data 12, 1727. https://doi.org/10.1038/s41597-025-06010-8
-2. Dataset HEEW (Figshare) : https://doi.org/10.6084/m9.figshare.28425647
-3. Code HEEW : https://github.com/hanjiang98/HEEW-dataset
-4. Banque mondiale — DRC Expanding Access to Electricity and Services : https://documents.worldbank.org/curated/en/104841647238131573/pdf/Democratic-Republic-of-Congo-Expanding-Access-to-Electricity-and-Services.pdf
-5. Guide du Capstone Big Data Analytics — UPC-FASI 2026 (`guide-examen-big-data-upc-2026.pdf`)
+```powershell
+.\scripts\setup-kestra-secret.ps1
+```
+
+Le script : lit le chemin → vérifie JSON → Base64 → met à jour `.env` en UTF-8 sans BOM → **n’affiche pas** la clé.
+
+**Après modification :** redémarrer Kestra pour recharger les secrets.
+
+Dans les flows : `{{ secret('GCP_CREDS') }}` — jamais de secret en clair dans les YAML.
+
+---
+
+## 11–12. Terraform (init / plan / apply)
+
+```powershell
+cd terraform
+Copy-Item terraform.tfvars.example terraform.tfvars
+# Authentification : $env:GOOGLE_APPLICATION_CREDENTIALS = "...\sa.json"
+terraform init
+terraform fmt
+terraform validate
+terraform plan
+# Après relecture du plan :
+terraform apply
+```
+
+**APIs à vérifier** (Console GCP ou `gcloud services enable`) :
+
+- `storage.googleapis.com`
+- `bigquery.googleapis.com`
+
+**Résultat attendu :**
+
+- Bucket `sea-bronze-423037641046` (ou nom override)
+- Datasets `sea_raw`, `sea_silver`, `sea_gold`
+
+**Permissions IAM à confirmer** sur le SA : écriture GCS Bronze, jobUser + dataEditor BigQuery (voir [`docs/security/secrets.md`](docs/security/secrets.md)).
+
+---
+
+## 13. Docker Compose
+
+```powershell
+cd ..   # racine dépôt
+docker compose config
+docker compose up -d postgres kestra
+```
+
+**Résultat attendu :** conteneurs `sea-postgres`, `sea-kestra` healthy/up.  
+**UI Kestra :** http://localhost:8080
+
+```powershell
+docker compose logs -f kestra
+```
+
+Arrêt :
+
+```powershell
+docker compose --profile tools --profile dashboard down
+```
+
+> Si `GCP_CREDENTIALS_PATH` est vide, les profils `tools` / `dashboard` (montage du JSON) échoueront — renseignez d’abord le chemin.
+
+---
+
+## 14. Kestra — import et exécution manuelle
+
+1. Créer le namespace `sea` dans l’UI.  
+2. Importer les YAML de `orchestration/flows/` (`01` … `06`).  
+3. Pour la démo professeur : exécuter **manuellement** `06_pipeline_full`.  
+4. Laisser `run_download=false` sauf téléchargement volontaire.
+
+Aucune planification toutes les 2 minutes (dataset historique).
+
+---
+
+## 15. Inspection et téléchargement HEEW
+
+```powershell
+# Dépendances
+uv sync
+$env:PYTHONPATH = "ingestion"
+
+# Métadonnées Figshare (léger)
+uv run python -m sea_ingestion meta
+
+# Inventaire des CSV déjà présents
+New-Item -ItemType Directory -Force -Path data\raw\heew, data\bronze\parquet, data\reports | Out-Null
+uv run python -m sea_ingestion inventaire
+
+# Téléchargement VOLONTAIRE (complet ou filtré)
+$env:HEEW_ALLOW_DOWNLOAD = "true"
+uv run python -m sea_ingestion download --allow-download --filter BN001   # inspection
+# uv run python -m sea_ingestion download --allow-download               # jeu complet
+```
+
+**Vérification :** fichiers dans `data/raw/heew/`, rapports dans `data/reports/`.
+
+---
+
+## 16. Bronze GCS
+
+```powershell
+uv run python -m sea_ingestion validate
+uv run python -m sea_ingestion convert
+uv run python -m sea_ingestion upload-gcs
+```
+
+**Vérification Console GCP :** préfixes `bronze/heew/source|parquet|metadata|reports/`.
+
+---
+
+## 17. BigQuery RAW / SILVER / GOLD
+
+```powershell
+uv run python -m sea_ingestion load-bq
+cd dbt
+# profiles.yml utilise les variables d'environnement
+dbt deps
+dbt debug
+dbt build
+dbt test
+dbt docs generate
+```
+
+**Vérification :**
+
+```sql
+-- Exemple (Console BigQuery)
+SELECT COUNT(*) FROM `project-0b3bad03-dba0-4bba-ac3.sea_raw.heew_building_energy_raw`;
+SELECT building_id, COUNT(*) FROM `project-0b3bad03-dba0-4bba-ac3.sea_gold.fact_building_energy_hourly`
+GROUP BY 1 LIMIT 20;
+```
+
+---
+
+## 18. Dashboard Streamlit
+
+```powershell
+docker compose --profile dashboard up -d --build
+# http://localhost:8501
+```
+
+Attendus : (1) série temporelle Electricity/PV, (2) comparaison bâtiments, états vides/erreur sans données fictives.
+
+---
+
+## 19. pytest
+
+```powershell
+$env:PYTHONPATH = "ingestion"
+uv run pytest -q
+```
+
+Les tests utilisent des **données synthétiques** — ils ne remplacent pas HEEW.
+
+---
+
+## 20. CI/CD GitHub Actions
+
+- **CI** (`.github/workflows/ci.yml`) : push/PR → uv/pytest → `docker compose config` → YAML Kestra → dbt parse best-effort.  
+- **CD** : désactivé. Un push **ne** lance **pas** d’ingestion ni de ressources cloud.  
+- Aucun secret GCP dans GitHub.
+
+---
+
+## 21. Dépannage
+
+| Symptôme | Piste |
+|----------|-------|
+| `SECRET_GCP_CREDS` ignoré | Relancer `setup-kestra-secret.ps1` + restart Kestra |
+| Compose volume credentials | `GCP_CREDENTIALS_PATH` vide ou chemin invalide |
+| Kestra Docker tasks | Docker socket monté ; Docker Desktop démarré |
+| dbt auth | `GOOGLE_APPLICATION_CREDENTIALS` + `GCP_PROJECT_ID` |
+| Dashboard vide | Pipeline non exécuté / table Gold absente |
+| Coûts BQ | Filtres période + cache Streamlit ; éviter `SELECT *` massifs |
+
+---
+
+## 22. Coûts et nettoyage
+
+Voir [`docs/operations/cleanup.md`](docs/operations/cleanup.md).  
+`force_destroy_bucket=false` par défaut. **Pas** de `terraform destroy` dans le Makefile.
+
+---
+
+## 23. Reproduction depuis un clone vierge (checklist)
+
+1. `git clone` → `Copy-Item .env.example .env`  
+2. Renseigner `GCP_CREDENTIALS_PATH`  
+3. `.\scripts\setup-kestra-secret.ps1`  
+4. `terraform init/plan/apply`  
+5. `docker compose up -d postgres kestra`  
+6. Importer flows → lancer `06_pipeline_full` (après download HEEW volontaire)  
+7. Vérifier GCS + BQ  
+8. `docker compose --profile dashboard up -d`  
+9. `uv run pytest -q`  
+10. Vérifier CI GitHub  
+
+**Aucun résultat n’est « validé » tant que vous ne l’avez pas exécuté et confirmé.**
+
+---
+
+## 24. Préparation démo vidéo
+
+1. Montrer le diagramme architecture + problématique (RDC vs ASU).  
+2. UI Kestra : exécution manuelle `06_pipeline_full` et graphe des tâches.  
+3. Console GCS Bronze + BigQuery Gold.  
+4. Streamlit : 2 visualisations + rappel « données USA ».  
+5. dbt docs / lineage.  
+6. Mentionner limites scientifiques (hiérarchie, GES estimés).
+
+---
+
+## 25. Makefile (Git Bash / WSL)
+
+```bash
+make help
+make setup
+make env-check
+make setup-secrets
+make infra-plan
+make up
+make test
+```
+
+Équivalents PowerShell documentés ci-dessus si Make est indisponible.
+
+---
+
+## Documentation complémentaire
+
+| Doc | Lien |
+|-----|------|
+| Audit dépôt | [`docs/operations/audit_depot.md`](docs/operations/audit_depot.md) |
+| Secrets | [`docs/security/secrets.md`](docs/security/secrets.md) |
+| Glossaire HEEW | [`docs/data_dictionary/heew_glossary.md`](docs/data_dictionary/heew_glossary.md) |
+| ADR stack | [`docs/decisions/adr-001-stack.md`](docs/decisions/adr-001-stack.md) |
+| Fiche cadrage | [`docs/cadrage/01_Fiche_de_cadrage_Groupe4_HEEW.docx`](docs/cadrage/01_Fiche_de_cadrage_Groupe4_HEEW.docx) |
+| Architecture Word | [`docs/architecture/02_Architecture_globale_Groupe4_HEEW.docx`](docs/architecture/02_Architecture_globale_Groupe4_HEEW.docx) |
+| Guide examen | [`guide-examen-big-data-upc-2026.pdf`](guide-examen-big-data-upc-2026.pdf) |
 
 ---
 
 ## Licence & mention académique
 
 Projet académique **UPC-FASI 2026 — Groupe 4**.  
-Usage pédagogique. Toute communication doit rappeler la distinction **données HEEW (ASU / USA) / contexte de valorisation RDC**.
+Toute communication doit rappeler : **données HEEW (ASU / USA) / valorisation méthodologique RDC**.

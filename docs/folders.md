@@ -1,21 +1,22 @@
 # Responsabilités des dossiers
 
-Aligné sur l'arborescence standardisée du guide UPC 2026.
-
 | Dossier | Responsabilité |
 |---------|----------------|
-| `.github/workflows/` | CI/CD GitHub Actions (optionnel) |
+| `.github/workflows/` | CI GitHub Actions (pas de CD cloud) |
 | `config/` | Configuration générale non secrète |
-| `dbt/models/staging/` | Modèles `stg_*` |
-| `dbt/models/marts/` | Modèles `fact_*` / `dim_*` |
-| `dbt/tests/` | Tests dbt personnalisés |
-| `orchestration/` | DAGs Kestra / Airflow |
-| `streaming/` | Simulation streaming (option) |
-| `terraform/` | IaC (`main.tf`, `variables.tf`, `outputs.tf`) |
-| `dashboard/` | Streamlit |
-| `docs/cadrage/` | Fiche de cadrage HEEW |
-| `docs/architecture/` | Architecture HEEW + diagramme |
+| `ingestion/sea_ingestion/` | Package Python HEEW |
+| `dbt/models/staging/` | Modèles `stg_*` (Silver) |
+| `dbt/models/intermediate/` | Modèles `int_*` |
+| `dbt/models/marts/` | `fact_*` / `dim_*` (Gold) |
+| `dbt/tests/` | Tests dbt SQL métier |
+| `orchestration/flows/` | Flows Kestra `01`–`06` |
+| `streaming/` | Option streaming (non activée) |
+| `terraform/` | IaC bucket Bronze + datasets BQ |
+| `dashboard/` | Streamlit (lecture Gold) |
+| `scripts/` | PowerShell secrets / env-check |
+| `tests/` | pytest synthétique |
+| `docs/` | Cadrage, architecture, ops, sécurité, décisions |
 
 ## Fichiers racine
 
-`.env.example`, `.gitignore`, `docker-compose.yml`, `Makefile`, `README.md`
+`.env.example`, `.gitignore`, `docker-compose.yml`, `Makefile`, `pyproject.toml`, `requirements.txt`, `README.md`, `Dockerfile`

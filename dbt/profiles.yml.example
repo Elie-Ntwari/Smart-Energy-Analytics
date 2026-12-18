@@ -1,0 +1,25 @@
+# Copier vers profiles.yml (NON versionné) ou monter via DBT_PROFILES_DIR.
+# Capstone UPC-FASI | Groupe 4 | 2026
+
+smart_energy_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: "{{ env_var('BQ_SILVER_DATASET', 'sea_silver') }}"
+      location: "{{ env_var('BQ_LOCATION', 'US') }}"
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS') }}"
+      threads: 4
+      timeout_seconds: 300
+      priority: interactive
+      # Les modèles Gold écrivent dans sea_gold via +schema / custom schema
+    ci:
+      type: bigquery
+      method: oauth
+      project: "ci-placeholder"
+      dataset: "sea_silver"
+      location: "US"
+      threads: 1
+      # Cible CI : compile uniquement sans credentials réels si possible

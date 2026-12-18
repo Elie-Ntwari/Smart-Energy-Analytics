@@ -1,0 +1,16 @@
+# Profil runtime — utilise les variables d'environnement (.env / Docker).
+# Ne contient aucun secret en clair. Ne pas committer de keyfile.
+
+smart_energy_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: "{{ env_var('BQ_SILVER_DATASET', 'sea_silver') }}"
+      location: "{{ env_var('BQ_LOCATION', 'US') }}"
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS') }}"
+      threads: 4
+      timeout_seconds: 600
+      priority: interactive

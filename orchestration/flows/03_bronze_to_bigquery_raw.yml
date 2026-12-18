@@ -1,0 +1,52 @@
+# =============================================================================
+# Flow 03 — Bronze GCS Parquet → BigQuery RAW
+# =============================================================================
+id: 03_bronze_to_bigquery_raw
+namespace: sea
+description: |
+  Charge les Parquet Bronze (GCS) vers sea_raw (WRITE_TRUNCATE par niveau).
+  Idempotent : relancer remplace RAW sans multiplier les lignes.
+
+labels:
+  project: smart-energy-analytics
+  stage: raw
+
+inputs:
+  - id: level
+    type: STRING
+    defaults: ""
+    description: building|community|region|weather — vide = tous
+
+tasks:
+  - id: load_bq_raw
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.scripts.runner.docker.Docker
+      volumes:
+        - /app/project:/app/project
+    containerImage: python:3.12-slim-bookworm
+    beforeCommands:
+      - pip install --quiet -r /app/project/requirements.txt
+    env:
+      GCP_PROJECT_ID: "{{ envs.GCP_PROJECT_ID }}"
+      GCP_BUCKET_NAME: "{{ envs.GCP_BUCKET_NAME }}"
+      BQ_RAW_DATASET: "{{ envs.BQ_RAW_DATASET }}"
+      BQ_LOCATION: "{{ envs.BQ_LOCATION }}"
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+    commands:
+      - |
+        set -e
+        printf '%s' '{{ secret('GCP_CREDS') }}' > /tmp/gcp-creds.json
+        export PYTHONPATH=/app/project/ingestion
+        cd /app/project
+        if [ -n "{{ inputs.level }}" ]; then
+          python -m sea_ingestion load-bq --level {{ inputs.level }}
+        else
+          python -m sea_ingestion load-bq
+        fi
+        rm -f /tmp/gcp-creds.json
+    timeout: PT2H
+    retry:
+      type: constant
+      interval: PT2M
+      maxAttempt: 2

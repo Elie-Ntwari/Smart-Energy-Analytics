@@ -1,0 +1,74 @@
+# =============================================================================
+# Flow 06 — Pipeline complet (enchaînement manuel pour démonstration)
+# =============================================================================
+id: 06_pipeline_full
+namespace: sea
+description: |
+  Enchaîne : inspection → bronze → BQ RAW → dbt → qualité.
+  À lancer MANUELLEMENT depuis l'UI Kestra pour la démo.
+  Pas de planification toutes les 2 minutes (dataset historique statique).
+  HEEW_ALLOW_DOWNLOAD reste false par défaut dans le sous-flow bronze.
+
+labels:
+  project: smart-energy-analytics
+  stage: full
+
+inputs:
+  - id: run_download
+    type: BOOLEAN
+    defaults: false
+    description: Propager un téléchargement volontaire vers le flow Bronze
+
+tasks:
+  - id: step_01_inspection
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: sea
+    flowId: 01_heew_inspection
+    wait: true
+    transmitFailed: true
+
+  - id: step_02_bronze
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: sea
+    flowId: 02_heew_ingestion_bronze
+    wait: true
+    transmitFailed: true
+    inputs:
+      run_download: "{{ inputs.run_download }}"
+
+  - id: step_03_raw
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: sea
+    flowId: 03_bronze_to_bigquery_raw
+    wait: true
+    transmitFailed: true
+
+  - id: step_04_dbt
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: sea
+    flowId: 04_dbt_silver_gold
+    wait: true
+    transmitFailed: true
+
+  - id: step_05_quality
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: sea
+    flowId: 05_data_quality
+    wait: true
+    transmitFailed: true
+
+  - id: bilan
+    type: io.kestra.plugin.core.log.Log
+    message: |
+      Pipeline SEA terminé.
+      Vérifier : GCS Bronze, BigQuery sea_raw/sea_silver/sea_gold, rapports data/reports.
+      Dashboard : docker compose --profile dashboard up -d
+      Rappel : résultats expérimentaux ASU/USA — pas RDC/SNEL.
+
+# Planification volontairement absente (dataset historique).
+# Pour une planification rare (ex. hebdomadaire), décommenter après justification :
+# triggers:
+#   - id: weekly
+#     type: io.kestra.plugin.core.trigger.Schedule
+#     cron: "0 6 * * 1"
+#     disabled: true

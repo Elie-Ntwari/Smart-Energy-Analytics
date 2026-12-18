@@ -2,7 +2,7 @@
 
 **Projet :** Smart Energy Analytics  
 **Groupe 4** · Domaine Énergie · UPC-FASI Master 1 · 2026  
-**Statut :** Document de cadrage (Phase 1) — non opérationnel.
+**Statut :** Architecture validée + implémentation livrée dans le dépôt (exécution manuelle par l’équipe).
 
 ## Vision métier
 
@@ -69,10 +69,9 @@ Word de référence : [`02_Architecture_globale_Groupe4_HEEW.docx`](02_Architect
 | BI | Streamlit | Looker Studio |
 | Streaming (option) | Kafka / Redpanda | — |
 
-## Non-objectifs Phase 1
+## Périmètre d’exécution
 
-- Pas de manifests Terraform exécutables.
-- Pas de DAGs / flows opérationnels.
-- Pas de modèles dbt compilables.
-- Pas de téléchargement massif automatique de HEEW.
-- Pas de schéma de colonnes inventé au-delà de la documentation publiée.
+- Terraform, Compose, flows Kestra, dbt et Streamlit sont **dans le dépôt**.
+- Aucun téléchargement massif automatique de HEEW (flag explicite requis).
+- Schéma colonnes aligné sur Dong et al. 2025 Table 2 — à confirmer à l’inspection réelle.
+- Validation opérationnelle = exécution humaine + confirmation.

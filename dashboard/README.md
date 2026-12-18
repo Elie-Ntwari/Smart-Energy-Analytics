@@ -1,15 +1,30 @@
-# dashboard/
+# dashboard/ — Streamlit (Gold BigQuery)
 
-Application de restitution décisionnelle **Streamlit**.
+## Lancement
 
-Exigences du guide (Phase 5 — Jours 11–12) :
+```powershell
+# Profil Docker
+docker compose --profile dashboard up -d --build
+# http://localhost:8501
 
-- Au moins **deux** visualisations métiers (chronologique + catégorielle).
-- Filtres interactifs.
-- Connexion au Data Warehouse BigQuery (marts Gold).
-- Orientation métier : profils énergétiques des bâtiments, météo, solaire, prévisions.
-- Libellés du dashboard : rappeler que les données visualisées sont **HEEW (ASU / USA)**.
+# Ou local
+uv run streamlit run dashboard/app.py
+```
 
-## Phase 1
+## Permissions minimales (SA dashboard)
 
-Dossier initialisé uniquement — pas d'application Streamlit fonctionnelle.
+- `bigquery.jobs.create`
+- `bigquery.tables.get`
+- `bigquery.tables.getData` sur **`sea_gold` uniquement**
+- (optionnel) lecture `__TABLES__` / INFORMATION_SCHEMA du dataset gold
+
+Ne pas accorder d’écriture GCS / RAW pour le compte utilisé par Streamlit si vous séparez les rôles.
+
+## Contenu
+
+1. Série temporelle Electricity / PV  
+2. Comparaison catégorielle entre bâtiments  
+3. Prévision courte (MAE, train/test) — clairement non mesurée  
+4. Scénario de réduction — simulation  
+
+États vides / erreur BigQuery gérés sans données fictives.

@@ -11,12 +11,16 @@
 !.env.example
 *.pem
 *.key
-*credentials*.json
-*service-account*.json
-*service_account*.json
+*.json
+!package.json
+!**/tsconfig.json
+credentials/
 secrets/
 .secrets/
-**/gcp-key*.json
+*credentials*
+*service-account*
+*service_account*
+**/gcp-key*
 **/aws-credentials*
 .aws/
 .gcloud/
@@ -48,7 +52,7 @@ data/
 **/samples/**
 
 # -----------------------------------------------------------------------------
-# Python
+# Python / uv
 # -----------------------------------------------------------------------------
 __pycache__/
 *.py[cod]
@@ -82,6 +86,7 @@ env/
 htmlcov/
 .tox/
 .nox/
+# uv.lock peut être versionné lorsqu'il est généré via `uv lock`
 
 # -----------------------------------------------------------------------------
 # dbt
@@ -90,21 +95,23 @@ dbt/target/
 dbt/dbt_packages/
 dbt/logs/
 dbt/.user.yml
+# profiles.yml versionné OK s'il ne contient que env_var() (pas de keyfile en clair)
 
 # -----------------------------------------------------------------------------
 # Terraform
 # -----------------------------------------------------------------------------
-terraform/.terraform/
-terraform/*.tfstate
-terraform/*.tfstate.*
-terraform/*.tfvars
-!terraform/*.tfvars.example
-terraform/crash.log
-terraform/crash.*.log
-terraform/override.tf
-terraform/override.tf.json
-terraform/*_override.tf
-terraform/*_override.tf.json
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
 .terraform.lock.hcl
 
 # -----------------------------------------------------------------------------
@@ -142,3 +149,4 @@ scratch/
 tmp/
 temp/
 *.log
+agent-tools/

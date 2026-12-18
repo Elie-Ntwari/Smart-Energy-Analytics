@@ -1,0 +1,125 @@
+# =============================================================================
+# Flow 02 — Ingestion Bronze (validation, Parquet, upload GCS)
+# Ne télécharge PAS automatiquement HEEW (input explicite).
+# =============================================================================
+id: 02_heew_ingestion_bronze
+namespace: sea
+description: |
+  Valide les CSV locaux, convertit en Parquet, upload vers GCS Bronze.
+  Idempotent : skip si objets déjà présents (même taille).
+
+labels:
+  project: smart-energy-analytics
+  stage: bronze
+
+inputs:
+  - id: run_download
+    type: BOOLEAN
+    defaults: false
+    description: Si true, télécharge HEEW (volontaire — dataset volumineux)
+  - id: download_filter
+    type: STRING
+    defaults: ""
+    description: Filtre de nom optionnel (ex. BN001) pour téléchargement partiel
+  - id: level
+    type: STRING
+    defaults: ""
+    description: Filtre de niveau pour convert (building|community|region|weather)
+
+tasks:
+  - id: optional_download
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ inputs.run_download == true }}"
+    then:
+      - id: download_heew
+        type: io.kestra.plugin.scripts.shell.Commands
+        taskRunner:
+          type: io.kestra.plugin.scripts.runner.docker.Docker
+          volumes:
+            - /app/project:/app/project
+        containerImage: python:3.12-slim-bookworm
+        beforeCommands:
+          - pip install --quiet -r /app/project/requirements.txt
+        commands:
+          - |
+            export PYTHONPATH=/app/project/ingestion
+            export HEEW_ALLOW_DOWNLOAD=true
+            cd /app/project
+            if [ -n "{{ inputs.download_filter }}" ]; then
+              python -m sea_ingestion download --allow-download --filter "{{ inputs.download_filter }}"
+            else
+              python -m sea_ingestion download --allow-download
+            fi
+    else:
+      - id: skip_download
+        type: io.kestra.plugin.core.log.Log
+        message: "Téléchargement ignoré (run_download=false). Utiliser les CSV locaux."
+
+  - id: validate
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.scripts.runner.docker.Docker
+      volumes:
+        - /app/project:/app/project
+    containerImage: python:3.12-slim-bookworm
+    beforeCommands:
+      - pip install --quiet -r /app/project/requirements.txt
+    commands:
+      - |
+        export PYTHONPATH=/app/project/ingestion
+        cd /app/project
+        python -m sea_ingestion validate --limit 10
+    retry:
+      type: constant
+      interval: PT30S
+      maxAttempt: 2
+    timeout: PT30M
+
+  - id: convert_parquet
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.scripts.runner.docker.Docker
+      volumes:
+        - /app/project:/app/project
+    containerImage: python:3.12-slim-bookworm
+    beforeCommands:
+      - pip install --quiet -r /app/project/requirements.txt
+    commands:
+      - |
+        export PYTHONPATH=/app/project/ingestion
+        cd /app/project
+        if [ -n "{{ inputs.level }}" ]; then
+          python -m sea_ingestion convert --level {{ inputs.level }}
+        else
+          python -m sea_ingestion convert
+        fi
+    timeout: PT2H
+
+  - id: upload_gcs
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Upload Bronze — credentials via secret('GCP_CREDS') écrit temporairement
+    taskRunner:
+      type: io.kestra.plugin.scripts.runner.docker.Docker
+      volumes:
+        - /app/project:/app/project
+    containerImage: python:3.12-slim-bookworm
+    beforeCommands:
+      - pip install --quiet -r /app/project/requirements.txt
+    env:
+      GCP_PROJECT_ID: "{{ envs.GCP_PROJECT_ID }}"
+      GCP_BUCKET_NAME: "{{ envs.GCP_BUCKET_NAME }}"
+      # Le JSON SA est injecté via secret Kestra (jamais dans ce YAML en clair)
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+    commands:
+      - |
+        set -e
+        printf '%s' '{{ secret('GCP_CREDS') }}' > /tmp/gcp-creds.json
+        export PYTHONPATH=/app/project/ingestion
+        cd /app/project
+        python -m sea_ingestion upload-gcs
+        rm -f /tmp/gcp-creds.json
+    timeout: PT1H
+    retry:
+      type: constant
+      interval: PT1M
+      maxAttempt: 2

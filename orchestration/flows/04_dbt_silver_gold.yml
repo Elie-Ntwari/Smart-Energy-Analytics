@@ -1,0 +1,45 @@
+# =============================================================================
+# Flow 04 — dbt build (Silver / Gold)
+# =============================================================================
+id: 04_dbt_silver_gold
+namespace: sea
+description: |
+  Exécute dbt deps + dbt build vers sea_silver / sea_gold.
+  Échec dbt = échec du flow.
+
+labels:
+  project: smart-energy-analytics
+  stage: dbt
+
+tasks:
+  - id: dbt_build
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.scripts.runner.docker.Docker
+      volumes:
+        - /app/project:/app/project
+    containerImage: python:3.12-slim-bookworm
+    beforeCommands:
+      - pip install --quiet "dbt-core>=1.8.0,<1.10" "dbt-bigquery>=1.8.0,<1.10"
+    env:
+      GCP_PROJECT_ID: "{{ envs.GCP_PROJECT_ID }}"
+      BQ_RAW_DATASET: "{{ envs.BQ_RAW_DATASET }}"
+      BQ_SILVER_DATASET: "{{ envs.BQ_SILVER_DATASET }}"
+      BQ_GOLD_DATASET: "{{ envs.BQ_GOLD_DATASET }}"
+      BQ_LOCATION: "{{ envs.BQ_LOCATION }}"
+      DBT_PROFILES_DIR: /app/project/dbt
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+    commands:
+      - |
+        set -e
+        printf '%s' '{{ secret('GCP_CREDS') }}' > /tmp/gcp-creds.json
+        cd /app/project/dbt
+        dbt deps
+        dbt debug
+        dbt build
+        rm -f /tmp/gcp-creds.json
+    timeout: PT3H
+    retry:
+      type: constant
+      interval: PT2M
+      maxAttempt: 2

@@ -1,81 +1,110 @@
 # =============================================================================
 # Smart Energy Analytics — Makefile
-# Capstone Big Data Analytics | UPC-FASI | Master 1 | Groupe 4 | 2026
+# Capstone UPC-FASI | Groupe 4 | 2026
 #
-# Phase 1: command catalogue only. Targets that depend on later phases will
-# print a clear message until the corresponding code is implemented.
-# Prefer Git Bash / WSL / Linux for `make` on Windows hosts.
+# Sur Windows : utiliser Git Bash / WSL, ou les scripts PowerShell équivalents
+# dans scripts/ (documentés dans le README). Aucune cible n'est auto-exécutée.
+#
+# NE PAS ajouter terraform destroy ici.
 # =============================================================================
 
-.PHONY: help setup env-check up down config tree clean \
-	tf-init tf-plan tf-apply ingest dbt-deps dbt-run dbt-test dashboard
+.PHONY: help env-check setup setup-secrets infra-init infra-fmt infra-validate \
+	infra-plan infra-apply docker-config up down logs kestra-logs \
+	ingest-inspect ingest-download ingest-local dbt-debug dbt-compile dbt-build \
+	dbt-test test dashboard pipeline-status clean
 
 help:
-	@echo "Smart Energy Analytics — available targets"
-	@echo "  make setup       Copy .env.example -> .env (if missing)"
-	@echo "  make env-check   Verify .env exists"
-	@echo "  make tree        Show project directory tree"
-	@echo "  make config      Validate docker-compose.yml"
-	@echo "  make up          Start Docker services (Phase 2+)"
-	@echo "  make down        Stop Docker services"
-	@echo "  make tf-init     Terraform init (Phase 2)"
-	@echo "  make tf-plan     Terraform plan (Phase 2)"
-	@echo "  make tf-apply    Terraform apply (Phase 2)"
-	@echo "  make ingest      Run ingestion pipeline (Phase 3)"
-	@echo "  make dbt-deps    Install dbt packages (Phase 4)"
-	@echo "  make dbt-run     Run dbt models (Phase 4)"
-	@echo "  make dbt-test    Run dbt tests (Phase 4)"
-	@echo "  make dashboard   Launch Streamlit (Phase 5)"
-	@echo "  make clean       Remove local caches / temp artefacts"
+	@echo "Smart Energy Analytics — cibles Makefile"
+	@echo "  help              Cette aide"
+	@echo "  setup             Copie .env.example -> .env si absent"
+	@echo "  env-check         Vérifie les variables .env (PowerShell)"
+	@echo "  setup-secrets     Encode SECRET_GCP_CREDS (PowerShell)"
+	@echo "  infra-init|fmt|validate|plan|apply   Terraform"
+	@echo "  docker-config     Valide docker-compose.yml"
+	@echo "  up / down / logs  Stack Docker (Kestra+Postgres)"
+	@echo "  ingest-*          Commandes ingestion HEEW"
+	@echo "  dbt-*             Commandes dbt"
+	@echo "  test              pytest"
+	@echo "  dashboard         Démarre Streamlit (profil dashboard)"
+	@echo "  clean             Caches locaux"
+	@echo ""
+	@echo "DESTRUCTIF : aucun destroy dans ce Makefile. Voir docs/operations/cleanup.md"
 
 setup:
-	@test -f .env || (cp .env.example .env && echo "Created .env from .env.example")
-	@test -f .env && echo ".env ready"
+	@test -f .env || cp .env.example .env
+	@mkdir -p data/raw/heew data/bronze/parquet data/reports
+	@echo ".env et dossiers data/ prêts"
 
 env-check:
-	@test -f .env && echo ".env found" || (echo "Missing .env — run: make setup" && exit 1)
+	@powershell -NoProfile -ExecutionPolicy Bypass -File scripts/env-check.ps1
 
-tree:
-	@echo "Project structure:"
-	@find . -type d \
-		! -path './.git*' \
-		! -path './.venv*' \
-		! -path '*/__pycache__*' \
-		| sort
+setup-secrets:
+	@powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-kestra-secret.ps1
 
-config:
+infra-init:
+	cd terraform && terraform init
+
+infra-fmt:
+	cd terraform && terraform fmt -recursive
+
+infra-validate:
+	cd terraform && terraform validate
+
+infra-plan:
+	cd terraform && terraform plan
+
+infra-apply:
+	@echo "ATTENTION : va créer des ressources GCP. Ctrl+C pour annuler."
+	cd terraform && terraform apply
+
+docker-config:
 	docker compose config
 
 up:
-	@echo "[Phase 2+] Docker services not enabled yet. Uncomment services in docker-compose.yml first."
+	docker compose up -d postgres kestra
 
 down:
-	docker compose --profile init down --remove-orphans
+	docker compose --profile tools --profile dashboard down --remove-orphans
 
-tf-init:
-	@echo "[Phase 2] Terraform manifests not implemented yet. See terraform/README.md"
+logs:
+	docker compose logs -f --tail=200
 
-tf-plan:
-	@echo "[Phase 2] Terraform manifests not implemented yet. See terraform/README.md"
+kestra-logs:
+	docker compose logs -f kestra --tail=200
 
-tf-apply:
-	@echo "[Phase 2] Terraform manifests not implemented yet. See terraform/README.md"
+ingest-inspect:
+	uv run --directory . python -m sea_ingestion inventaire
 
-ingest:
-	@echo "[Phase 3] Ingestion pipeline not implemented yet. See ingestion/README.md"
+ingest-download:
+	@echo "Téléchargement VOLONTAIRE du dataset HEEW (volumineux)."
+	HEEW_ALLOW_DOWNLOAD=true uv run python -m sea_ingestion download --allow-download
 
-dbt-deps:
-	@echo "[Phase 4] dbt project not initialized yet. See dbt/README.md"
+ingest-local:
+	uv run python -m sea_ingestion validate
+	uv run python -m sea_ingestion convert
 
-dbt-run:
-	@echo "[Phase 4] dbt project not initialized yet. See dbt/README.md"
+dbt-debug:
+	cd dbt && dbt debug
+
+dbt-compile:
+	cd dbt && dbt compile
+
+dbt-build:
+	cd dbt && dbt build
 
 dbt-test:
-	@echo "[Phase 4] dbt project not initialized yet. See dbt/README.md"
+	cd dbt && dbt test
+
+test:
+	PYTHONPATH=ingestion uv run pytest -q
 
 dashboard:
-	@echo "[Phase 5] Streamlit dashboard not implemented yet. See dashboard/README.md"
+	docker compose --profile dashboard up -d --build
+
+pipeline-status:
+	@echo "Vérifier l'UI Kestra : http://localhost:8080 (namespace sea)"
+	@echo "Rapports locaux : data/reports/"
 
 clean:
-	rm -rf .pytest_cache dbt/target dbt/logs 2>/dev/null || true
-	@echo "Cleaned local caches where present."
+	rm -rf .pytest_cache dbt/target dbt/logs dbt/dbt_packages 2>/dev/null || true
+	@echo "Caches nettoyés."

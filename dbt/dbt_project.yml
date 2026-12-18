@@ -1,18 +1,48 @@
-﻿# Smart Energy Analytics — dbt project scaffold (Phase 1)
-# Models will be implemented after HEEW inspection (Phase 4).
+﻿# =============================================================================
+# Smart Energy Analytics — projet dbt-bigquery
+# Capstone UPC-FASI | Groupe 4 | 2026
+#
+# Schéma basé sur Dong et al. (2025) Table 2 — confirmer les en-têtes réels
+# après inspection des CSV HEEW. Ne pas inventer de colonnes.
+# =============================================================================
 
 name: smart_energy_analytics
-version: "1.0.0"
+version: "0.2.0"
 config-version: 2
 profile: smart_energy_analytics
 
 model-paths: ["models"]
+analysis-paths: ["analyses"]
 test-paths: ["tests"]
+seed-paths: ["seeds"]
 macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - target
+  - dbt_packages
+  - logs
 
 models:
   smart_energy_analytics:
     staging:
+      +schema: staging
+      +materialized: view
+      +docs:
+        node_color: "#5B8FA8"
+    intermediate:
+      +schema: intermediate
       +materialized: view
     marts:
+      +schema: marts
       +materialized: table
+      dimensions:
+        +materialized: table
+      facts:
+        +materialized: table
+
+vars:
+  heew_geography_note: "ASU / USA experimental data — not DRC / SNEL"
+  heew_hierarchy_note: "Do not sum building + community + region levels"
+
+docs-paths: ["docs"]

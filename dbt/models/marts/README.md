@@ -1,6 +1,10 @@
-# dbt/models/marts/
+# marts/ (Gold — `sea_gold`)
 
-Marts Gold : tables de **faits** (`fact_*`) et **dimensions** (`dim_*`).  
-Cibles BigQuery avec partitionnement temporel et clustering (à justifier en Phase 4).
+| Modèle | Grain |
+|--------|-------|
+| `fact_building_energy_hourly` | bâtiment × heure (partition `ts_hour`, cluster `building_id`) |
+| `fact_community_energy_hourly` | communauté × heure (contrôle) |
+| `fact_weather_hourly` | région × heure |
+| `dim_building` / `dim_community` / `dim_time` | dimensions |
 
-*Aucun modèle SQL en Phase 1.*
+Streamlit lit **uniquement** ces tables.

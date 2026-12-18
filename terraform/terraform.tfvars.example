@@ -1,0 +1,19 @@
+# =============================================================================
+# Copier vers terraform.tfvars (NON versionné) et adapter si besoin.
+# Valeurs alignées sur le projet GCP Groupe 4 — UPC 2026.
+# =============================================================================
+
+project_id     = "project-0b3bad03-dba0-4bba-ac3"
+project_number = "423037641046"
+region         = "us-central1"
+location       = "US"
+
+# Laisser vide pour générer sea-bronze-423037641046
+bronze_bucket_name = ""
+
+bq_raw_dataset    = "sea_raw"
+bq_silver_dataset = "sea_silver"
+bq_gold_dataset   = "sea_gold"
+
+# Ne passer à true QUE pour un nettoyage volontaire documenté.
+force_destroy_bucket = false
