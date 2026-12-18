@@ -106,7 +106,7 @@ Détails : [`docs/architecture/overview.md`](docs/architecture/overview.md) · A
 | dbt-bigquery | Typage, marts, tests, lineage |
 | Streamlit + Plotly | Restitution décisionnelle |
 | uv | Gestion des dépendances Python |
-| GitHub Actions | CI uniquement (pas de déploiement cloud) |
+| GitHub Actions | CI uniquement (pas de déploiement cloud) |cccc
 
 ---
 
