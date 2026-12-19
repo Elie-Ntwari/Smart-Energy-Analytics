@@ -1,8 +1,8 @@
 """
-Smart Energy Analytics — package d'ingestion HEEW.
+Smart Energy Analytics — package d'ingestion ENTSO-E Actual Load.
 
-Terrain expérimental : Arizona State University (USA).
-Ne jamais présenter les résultats comme des mesures congolaises / SNEL.
+Source : Hugging Face hsilvosa/entsoe-day-ahead (config actual_load).
+Charge électrique européenne (MW) — analyses historiques de systèmes ENTSO-E.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

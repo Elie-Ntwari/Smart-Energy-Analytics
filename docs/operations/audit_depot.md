@@ -23,7 +23,7 @@ Le dépôt est un **squelette Phase 1 (cadrage)** solide sur le plan métier et 
 | Ingestion Python | Absente | Référencée dans Makefile mais dossier inexistant |
 | CI GitHub Actions | Vide | `.gitkeep` seulement |
 | Makefile | Catalogue Phase 1 | Cibles non fonctionnelles |
-| `requirements.txt` | Baseline | Pas de `pyproject.toml` / uv |
+| `pyproject.toml` + `uv.lock` | Actuel | uv uniquement (plus de requirements.txt) |
 | Streaming | Réservé | Correctement marqué optionnel |
 
 ---

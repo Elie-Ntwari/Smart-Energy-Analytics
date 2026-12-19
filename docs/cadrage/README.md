@@ -1,5 +1,9 @@
-# docs/cadrage/
+# Cadrage — Smart Energy Analytics
 
-| Fichier | Rôle |
-|---------|------|
-| [`01_Fiche_de_cadrage_Groupe4_HEEW.docx`](01_Fiche_de_cadrage_Groupe4_HEEW.docx) | Fiche de cadrage officielle HEEW |
+**Problématique :** analyse Big Data de la charge électrique (ENTSO-E Actual Load) — profils, pics, comparaisons zones/pays.
+
+**Source :** Hugging Face `hsilvosa/entsoe-day-ahead` · `actual_load`.
+
+**Périmètre :** batch médallion GCS → BigQuery → dbt → Streamlit, orchestré par Kestra.
+
+**Limites :** disponibilité variable selon zones ; résolutions hétérogènes ; licence `other` ; pas de mesures RDC/SNEL.

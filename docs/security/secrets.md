@@ -10,10 +10,16 @@
 ## Génération du secret Kestra
 
 ```powershell
-# 1. Renseigner GCP_CREDENTIALS_PATH dans .env
-# 2. Exécuter :
+# Windows — 1) renseigner GCP_CREDENTIALS_PATH dans .env  2) exécuter :
 .\scripts\setup-kestra-secret.ps1
-# 3. Redémarrer Kestra pour recharger les secrets
+# 3) Redémarrer Kestra pour recharger les secrets
+docker compose up -d kestra
+```
+
+```bash
+# macOS / Linux
+chmod +x scripts/*.sh
+./scripts/setup-kestra-secret.sh
 docker compose up -d kestra
 ```
 

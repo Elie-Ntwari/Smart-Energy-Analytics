@@ -19,4 +19,4 @@
 
 ## Fichiers racine
 
-`.env.example`, `.gitignore`, `docker-compose.yml`, `Makefile`, `pyproject.toml`, `requirements.txt`, `README.md`, `Dockerfile`
+`.env.example`, `.gitignore`, `docker-compose.yml`, `Makefile`, `pyproject.toml`, `uv.lock`, `README.md`, `Dockerfile`

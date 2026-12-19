@@ -1,74 +1,49 @@
 version: 2
 
 models:
-  - name: fact_building_energy_hourly
+  - name: stg_entsoe_actual_load
+    description: Staging Actual Load — timestamps UTC, unit_source conservée
+    columns:
+      - name: record_id
+        tests: [not_null, unique]
+      - name: timestamp_utc
+        tests: [not_null]
+      - name: zone_key
+        tests: [not_null]
+      - name: country_code
+        tests: [not_null]
+      - name: load_mw
+        tests: [not_null]
+      - name: resolution
+        tests:
+          - accepted_values:
+              values: ['PT15M', 'PT30M', 'PT60M']
+
+  - name: fact_electricity_load
     description: >
-      Fait énergie horaire bâtiment (ASU / USA). Partitionné par ts_hour,
-      clusterisé par building_id. Source dashboard Streamlit.
+      Fait charge électrique (MW). Grain zone × timestamp.
+      Ne pas additionner les zones sans vérifier les périmètres géographiques.
     columns:
-      - name: building_hour_key
-        description: Clé building_id|ts_hour
-        tests:
-          - unique
-          - not_null
-      - name: building_id
-        tests:
-          - not_null
-          - relationships:
-              to: ref('dim_building')
-              field: building_id
-      - name: ts_hour
-        tests:
-          - not_null
-      - name: electricity_kw
-        description: Puissance électrique (kW) selon glossaire HEEW
-      - name: emission_ton_est
-        description: GES estimé (Ton) — pas une mesure directe
-      - name: geography_tag
-        tests:
-          - accepted_values:
-              values: ['ASU_USA']
+      - name: record_id
+        tests: [not_null, unique]
+      - name: load_mw
+        tests: [not_null]
+      - name: zone_key
+        tests: [not_null]
+      - name: observation_date
+        tests: [not_null]
 
-  - name: fact_community_energy_hourly
-    description: Agrégat communautaire de contrôle — ne pas sommer avec les bâtiments.
+  - name: dim_zone
     columns:
-      - name: community_hour_key
-        tests:
-          - unique
-          - not_null
-      - name: community_id
-        tests:
-          - not_null
-      - name: usage_role
-        tests:
-          - accepted_values:
-              values: ['control_aggregate']
+      - name: zone_key
+        tests: [not_null, unique]
 
-  - name: fact_weather_hourly
-    description: Météo régionale horaire. Ne pas inventer une météo bâtiment.
+  - name: dim_country
     columns:
-      - name: weather_hour_key
-        tests:
-          - unique
-          - not_null
+      - name: country_code
+        tests: [not_null, unique]
 
-  - name: dim_building
+  - name: dim_resolution
     columns:
-      - name: building_id
-        tests:
-          - unique
-          - not_null
-
-  - name: dim_community
-    columns:
-      - name: community_id
-        tests:
-          - unique
-          - not_null
-
-  - name: dim_time
-    columns:
-      - name: ts_hour
-        tests:
-          - unique
-          - not_null
+      - name: resolution
+        tests: [not_null, unique]

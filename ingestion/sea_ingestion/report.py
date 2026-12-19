@@ -19,8 +19,9 @@ def build_ingestion_report(
         "status": status,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "disclaimer": (
-            "HEEW = Arizona State University (USA). "
-            "Résultats expérimentaux américains — pas des mesures RDC/SNEL."
+            "ENTSO-E Actual Load (Hugging Face hsilvosa/entsoe-day-ahead). "
+            "Historical European electricity load analyses — not DRC grid measurements. "
+            "License: other — verify ENTSO-E terms."
         ),
         "details": details,
     }

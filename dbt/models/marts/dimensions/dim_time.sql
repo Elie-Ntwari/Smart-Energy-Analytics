@@ -1,18 +1,6 @@
-{{
-  config(
-    materialized='table',
-    schema='marts',
-    tags=['marts', 'dimension']
-  )
-}}
+{{ config(materialized='table') }}
 
 select distinct
-    ts_hour,
-    year,
-    month,
-    day,
-    hour,
-    weekday,
-    extract(dayofweek from ts_hour) as bq_day_of_week,
-    format_timestamp('%Y-%m-%d', ts_hour) as date_str
-from {{ ref('stg_heew_building_energy') }}
+  hour_of_day,
+  day_of_week
+from {{ ref('stg_entsoe_actual_load') }}

@@ -1,5 +1,6 @@
 # =============================================================================
-# Dashboard Streamlit — lecture BigQuery GOLD uniquement
+# Dashboard Streamlit — build depuis la racine du dépôt (context: .)
+# uv sync via pyproject.toml + uv.lock — pas de requirements.txt.
 # Capstone UPC-FASI | Groupe 4 | 2026
 # =============================================================================
 FROM python:3.12-slim-bookworm
@@ -7,23 +8,24 @@ FROM python:3.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     STREAMLIT_SERVER_HEADLESS=true \
-    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false \
+    UV_LINK_MODE=copy \
+    PATH="/root/.local/bin:/opt/app/.venv/bin:$PATH"
+
+WORKDIR /opt/app
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -LsSf https://astral.sh/uv/install.sh | sh
+
+COPY pyproject.toml uv.lock README.md ./
+COPY ingestion ./ingestion
+RUN uv sync --frozen --no-dev --python 3.12
 
 WORKDIR /app
-
-RUN pip install --no-cache-dir \
-      "streamlit>=1.37.0,<2" \
-      "plotly>=5.22.0,<6" \
-      "pandas>=2.2.0,<3" \
-      "numpy>=1.26.0,<3" \
-      "scikit-learn>=1.5.0,<2" \
-      "google-cloud-bigquery>=3.25.0,<4" \
-      "db-dtypes>=1.2.0,<2" \
-      "python-dotenv>=1.0.1,<2"
-
-COPY app.py ./
-COPY lib ./lib
-COPY .streamlit ./.streamlit
+COPY dashboard/app.py ./
+COPY dashboard/lib ./lib
+COPY dashboard/.streamlit ./.streamlit
 
 EXPOSE 8501
 

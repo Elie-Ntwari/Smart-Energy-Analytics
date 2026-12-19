@@ -1,0 +1,33 @@
+# =============================================================================
+# Flow 01 — Inspection ENTSO-E Actual Load (Hugging Face)
+# Liste les Parquet data/actual_load/ + commit SHA. Pas de download massif.
+# =============================================================================
+id: 01_entsoe_inspection
+namespace: sea
+description: |
+  Métadonnées Hugging Face hsilvosa/entsoe-day-ahead (config actual_load).
+  Produit un manifeste préliminaire. Aucun téléchargement des shards.
+
+labels:
+  project: smart-energy-analytics
+  stage: inspect
+
+tasks:
+  - id: inspect_hf
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Lister Parquet actual_load + révision
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      SEA_WORK_DIR: /tmp/sea-work
+      LOCAL_RAW_DIR: /tmp/sea-work/raw/entsoe
+      LOCAL_REPORTS_DIR: /tmp/sea-work/reports
+      PYTHONPATH: /app/project/ingestion
+    commands:
+      - |
+        set -e
+        test -d /app/project/ingestion || { echo "Dépôt non monté sur /app/project"; exit 1; }
+        mkdir -p /tmp/sea-work/reports/manifests
+        cd /app/project
+        python -m sea_ingestion inspect
+    timeout: PT30M

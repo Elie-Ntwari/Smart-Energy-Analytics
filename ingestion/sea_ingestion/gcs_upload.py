@@ -18,6 +18,16 @@ def _client(settings: Settings) -> storage.Client:
     return storage.Client(project=settings.project_id or None)
 
 
+def blob_exists(gcs_blob_name: str, *, settings: Settings | None = None) -> bool:
+    """True si l'objet existe déjà dans le bucket Bronze."""
+    settings = settings or get_settings()
+    if not settings.bucket_name:
+        return False
+    client = _client(settings)
+    blob = client.bucket(settings.bucket_name).blob(gcs_blob_name)
+    return bool(blob.exists())
+
+
 def upload_file(
     local_path: Path,
     gcs_blob_name: str,

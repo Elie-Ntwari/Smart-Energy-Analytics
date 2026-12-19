@@ -1,5 +1,5 @@
 # =============================================================================
-# Image applicative — ingestion Python (uv + pip system)
+# Image ingestion Python — uv sync (pyproject.toml + uv.lock)
 # Capstone UPC-FASI | Groupe 4 | 2026
 # =============================================================================
 FROM python:3.12-slim-bookworm
@@ -7,7 +7,8 @@ FROM python:3.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app/ingestion \
-    PATH="/root/.local/bin:$PATH"
+    UV_LINK_MODE=copy \
+    PATH="/root/.local/bin:/app/.venv/bin:$PATH"
 
 WORKDIR /app
 
@@ -16,10 +17,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && curl -LsSf https://astral.sh/uv/install.sh | sh
 
-COPY requirements.txt pyproject.toml README.md ./
+COPY pyproject.toml uv.lock README.md ./
 COPY ingestion ./ingestion
 
-RUN uv pip install --system -r requirements.txt
+RUN uv sync --frozen --no-dev --python 3.12
 
 COPY scripts ./scripts
 COPY config ./config

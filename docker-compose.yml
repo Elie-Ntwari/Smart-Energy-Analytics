@@ -2,14 +2,9 @@
 # Smart Energy Analytics — Docker Compose
 # Capstone Big Data Analytics | UPC-FASI | Master 1 | Groupe 4 | 2026
 #
-# Stack batch : Kestra v1.1 + Postgres + ingestion + dbt + Streamlit
-# Secrets : fichier .env à la racine (env_file explicite).
-# SECRET_GCP_CREDS = JSON SA encodé Base64 (scripts/setup-kestra-secret.ps1)
-# Dans les flows Kestra : {{ secret('GCP_CREDS') }}
-#
-# Démarrage (humain) :
-#   docker compose config
-#   docker compose up -d
+# Démarrage : make launch  |  scripts/launch.ps1  |  scripts/launch.sh
+# → postgres + kestra + streamlit
+# Secrets : .env (SECRET_GCP_CREDS = Base64 SA → secret('GCP_CREDS'))
 # =============================================================================
 
 name: smart-energy-analytics
@@ -24,9 +19,6 @@ volumes:
   kestra-data:
 
 services:
-  # ---------------------------------------------------------------------------
-  # PostgreSQL — backend Kestra
-  # ---------------------------------------------------------------------------
   postgres:
     image: postgres:16
     container_name: sea-postgres
@@ -50,18 +42,25 @@ services:
       start_period: 20s
     restart: unless-stopped
 
-  # ---------------------------------------------------------------------------
-  # Kestra v1.1 — orchestration (exécution manuelle pour la démo)
-  # ---------------------------------------------------------------------------
   kestra:
-    image: kestra/kestra:v1.1.0
+    build:
+      context: .
+      dockerfile: docker/kestra.Dockerfile
+    image: sea-kestra:local
     container_name: sea-kestra
     user: "root"
     command: server standalone --worker-thread=128
     env_file:
       - .env
     environment:
-      # SECRET_GCP_CREDS est lu depuis .env (préfixe SECRET_ → secret('GCP_CREDS'))
+      PYTHONPATH: /app/project/ingestion
+      SEA_WORK_DIR: /tmp/sea-work
+      LOCAL_RAW_DIR: /tmp/sea-work/raw/entsoe
+      LOCAL_BRONZE_DIR: /tmp/sea-work/bronze
+      LOCAL_REPORTS_DIR: /tmp/sea-work/reports
+      HF_REPO_ID: ${HF_REPO_ID:-hsilvosa/entsoe-day-ahead}
+      HF_CONFIG: ${HF_CONFIG:-actual_load}
+      HF_REVISION: ${HF_REVISION:-main}
       KESTRA_CONFIGURATION: |
         datasources:
           postgres:
@@ -84,83 +83,26 @@ services:
           url: http://localhost:${KESTRA_HTTP_PORT:-8080}/
           anonymousUsageReport:
             enabled: false
-          variables:
-            # Expose les variables d'environnement non-SECRET au pebble {{ envs.* }}
-            env-vars-prefix: ""
     ports:
       - "${KESTRA_HTTP_PORT:-8080}:8080"
       - "${KESTRA_MGMT_PORT:-8081}:8081"
     volumes:
       - kestra-data:/app/storage
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /tmp/kestra-wd:/tmp/kestra-wd
       - ./orchestration/flows:/app/flows:ro
-      - ./ingestion:/app/project/ingestion:ro
-      - ./dbt:/app/project/dbt:ro
-      - ./data:/app/project/data
-      - ./scripts:/app/project/scripts:ro
+      - ./:/app/project
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - sea-network
     restart: unless-stopped
-    # Windows Docker Desktop : le socket ci-dessus fonctionne avec le backend WSL2.
-    # Si nécessaire, activer "Expose daemon on tcp://localhost:2375" (non recommandé).
 
-  # ---------------------------------------------------------------------------
-  # Ingestion Python (outil ponctuel — profil `tools`)
-  # ---------------------------------------------------------------------------
-  ingestion:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: sea-ingestion
-    profiles: ["tools"]
-    env_file:
-      - .env
-    environment:
-      GOOGLE_APPLICATION_CREDENTIALS: /secrets/gcp-credentials.json
-      PYTHONPATH: /app/ingestion
-    volumes:
-      - ./ingestion:/app/ingestion
-      - ./data:/app/data
-      - ./config:/app/config:ro
-      - ${GCP_CREDENTIALS_PATH}:/secrets/gcp-credentials.json:ro
-    working_dir: /app
-    networks:
-      - sea-network
-    command: ["python", "-m", "sea_ingestion", "--help"]
-
-  # ---------------------------------------------------------------------------
-  # dbt (profil `tools`)
-  # ---------------------------------------------------------------------------
-  dbt:
-    build:
-      context: ./dbt
-      dockerfile: Dockerfile
-    container_name: sea-dbt
-    profiles: ["tools"]
-    env_file:
-      - .env
-    environment:
-      GOOGLE_APPLICATION_CREDENTIALS: /secrets/gcp-credentials.json
-      DBT_PROFILES_DIR: /usr/app/dbt
-    volumes:
-      - ./dbt:/usr/app/dbt
-      - ${GCP_CREDENTIALS_PATH}:/secrets/gcp-credentials.json:ro
-    working_dir: /usr/app/dbt
-    networks:
-      - sea-network
-    command: ["dbt", "--help"]
-
-  # ---------------------------------------------------------------------------
-  # Streamlit — lit uniquement sea_gold
-  # ---------------------------------------------------------------------------
+  # Streamlit démarre même sans données Gold (état vide informatif)
   dashboard:
     build:
-      context: ./dashboard
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: dashboard/Dockerfile
+    image: sea-dashboard:local
     container_name: sea-dashboard
     env_file:
       - .env
@@ -178,4 +120,3 @@ services:
     networks:
       - sea-network
     restart: unless-stopped
-    profiles: ["dashboard"]

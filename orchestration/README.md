@@ -1,29 +1,22 @@
 # orchestration/ — Flows Kestra
 
-Namespace : `sea`
+Namespace : `sea`  
+Image : `sea-kestra:local` · runner **Process**  
+Workdir : `/tmp/sea-work`
 
-| Flow | Rôle |
-|------|------|
-| `01_heew_inspection` | Métadonnées Figshare + inventaire local |
-| `02_heew_ingestion_bronze` | Validation → Parquet → GCS |
-| `03_bronze_to_bigquery_raw` | GCS → BigQuery `sea_raw` |
-| `04_dbt_silver_gold` | `dbt build` |
-| `05_data_quality` | `dbt test` + validation échantillon |
-| `06_pipeline_full` | Enchaînement manuel complet |
+| Flow | Inputs | Rôle |
+|------|--------|------|
+| `00_infrastructure_setup` | `terraform_action`, `confirm_apply` | Terraform plan/apply + vérif GCP |
+| `01_entsoe_inspection` | — | Métadonnées HF + liste shards |
+| `02_entsoe_ingestion_bronze` | `allow_download`, `force_reingest` | Download → validate → GCS |
+| `03_bronze_to_bigquery_raw` | — | GCS → `sea_raw.entsoe_actual_load` |
+| `04_dbt_silver_gold` | — | `dbt build` |
+| `05_data_quality` | — | `dbt test` |
+| `06_pipeline_full` | `allow_download`, `force_reingest` | Chaîne complète |
 
-## Import dans Kestra (démo)
+## Règles Kestra 1.1
 
-1. Démarrer la stack : `docker compose up -d postgres kestra`
-2. Ouvrir http://localhost:8080
-3. Créer le namespace `sea` si besoin
-4. Importer chaque YAML de `orchestration/flows/` (Flows → Create → From file / Editor)
-5. Vérifier que `SECRET_GCP_CREDS` est chargé (`.\scripts\setup-kestra-secret.ps1` puis restart Kestra)
-6. Exécuter **manuellement** `06_pipeline_full`
-
-Les secrets ne sont **jamais** écrits dans les YAML.
-
-## Compatibilité
-
-- Image : `kestra/kestra:v1.1.0`
-- Secret OS : `SECRET_GCP_CREDS` → `{{ secret('GCP_CREDS') }}`
-- Task runners Docker pour Python / dbt
+- `defaults` ⇒ `required: true`
+- Booléens : type **`BOOL`** (pas `BOOLEAN`)
+- Infra déjà créée → flow **00** facultatif
+- Flow **03** refuse Bronze vide / manifeste non SUCCESS

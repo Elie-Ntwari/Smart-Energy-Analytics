@@ -1,4 +1,4 @@
-﻿# =============================================================================
+# =============================================================================
 # Smart Energy Analytics — ressources GCP (Bronze GCS + datasets BigQuery)
 # Capstone UPC-FASI | Groupe 4 | 2026
 #
@@ -43,10 +43,10 @@ resource "google_storage_bucket" "bronze" {
 # Préfixes logiques documentés (objets créés à l'ingestion ; marqueurs optionnels)
 resource "google_storage_bucket_object" "bronze_markers" {
   for_each = toset([
-    "bronze/heew/source/.keep",
-    "bronze/heew/parquet/.keep",
-    "bronze/heew/metadata/.keep",
-    "bronze/heew/reports/.keep",
+    "bronze/entsoe/actual_load/source/.keep",
+    "bronze/entsoe/actual_load/parquet/.keep",
+    "bronze/entsoe/actual_load/manifests/.keep",
+    "bronze/entsoe/actual_load/reports/.keep",
   ])
 
   name    = each.value
@@ -61,8 +61,8 @@ resource "google_bigquery_dataset" "raw" {
   dataset_id                 = var.bq_raw_dataset
   project                    = var.project_id
   location                   = var.location
-  friendly_name              = "SEA RAW — HEEW imported"
-  description                = "Couche RAW : données HEEW importées depuis Bronze avec provenance. Ne pas servir au dashboard."
+  friendly_name              = "SEA RAW — ENTSO-E Actual Load"
+  description                = "Couche RAW : ENTSO-E Actual Load importé depuis Bronze avec provenance. Ne pas servir au dashboard."
   delete_contents_on_destroy = false
 
   labels = merge(local.common_labels, { layer = "raw" })

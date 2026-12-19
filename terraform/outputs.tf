@@ -1,4 +1,4 @@
-﻿# =============================================================================
+# =============================================================================
 # Smart Energy Analytics — outputs Terraform
 # Capstone UPC-FASI | Groupe 4 | 2026
 # =============================================================================
@@ -41,9 +41,9 @@ output "bq_location" {
 output "gcs_bronze_prefixes" {
   description = "Préfixes logiques Bronze HEEW."
   value = [
-    "bronze/heew/source/",
-    "bronze/heew/parquet/",
-    "bronze/heew/metadata/",
-    "bronze/heew/reports/",
+    "bronze/entsoe/actual_load/source/",
+    "bronze/entsoe/actual_load/parquet/",
+    "bronze/entsoe/actual_load/manifests/",
+    "bronze/entsoe/actual_load/reports/",
   ]
 }

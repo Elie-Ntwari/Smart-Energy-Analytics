@@ -91,6 +91,6 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding $false
 
 $b64 = $null
 Write-Info "SECRET_GCP_CREDS mis à jour dans .env (valeur masquée)."
-Write-Info "Redémarrez Kestra pour charger le secret : docker compose up -d kestra"
+Write-Info "Redémarrez Kestra ,s'il est en cours d'exécution, pour charger le secret : docker compose up -d kestra"
 Write-Info "Dans les flows : {{ secret('GCP_CREDS') }}"
 exit 0

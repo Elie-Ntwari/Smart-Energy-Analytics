@@ -1,33 +1,9 @@
-# ADR-002 — Grain et hiérarchie HEEW
+# ADR-002 — Grain et agrégations
 
-## Grain principal
+**Décision :** grain d’observation = `zone_key` × `timestamp_utc` (avec `resolution` associée).
 
-`building_id × heure` → `fact_building_energy_hourly`
+**Conséquences :**
 
-## Hiérarchie
-
-| Niveau | Usage |
-|--------|-------|
-| Bâtiment | Analyses métier / dashboard |
-| Communauté | Contrôle / comparaison |
-| Région | Agrégat global |
-
-**Interdit :** sommer building + community + region.
-
-## Partition / clustering Gold
-
-- Partition : `ts_hour` (mois)
-- Clustering fait bâtiment : `building_id`
-
-## Unités (publication)
-
-| Mesure | Unité documentée |
-|--------|------------------|
-| Electricity | kW |
-| PV | kW |
-| Cooling | Ton |
-| Heat | mmBtu |
-| Total Energy | mmBTU |
-| Emission | Ton (estimé) |
-
-Confirmées après inspection réelle des CSV.
+- Ne pas additionner toutes les zones pour un « total Europe » sans analyse des chevauchements.
+- Filtrer ou séparer les analyses par `resolution` (PT15M / PT30M / PT60M).
+- MW = puissance ; ne pas présenter comme MWh sans définition d’énergie claire.

@@ -1,437 +1,412 @@
 # Smart Energy Analytics
 
-![UPC-FASI](https://img.shields.io/badge/UPC-FASI-0B3A5C?style=flat-square)
-![Master 1](https://img.shields.io/badge/Master%201-Big%20Data%20Analytics-1B6CA8?style=flat-square)
-![Groupe 4](https://img.shields.io/badge/Groupe-4-2E8B57?style=flat-square)
-![HEEW](https://img.shields.io/badge/Dataset-HEEW-6B4C9A?style=flat-square)
-![Stack](https://img.shields.io/badge/Stack-GCP%20%7C%20Kestra%20%7C%20dbt%20%7C%20Streamlit-C47A11?style=flat-square)
+**Rapport technique d’ingénierie** — Capstone Big Data Analytics · UPC-FASI · Master 1 · Groupe 4 · 2026
 
-**Plateforme Big Data pour l’analyse, la prévision et l’optimisation de la consommation énergétique des bâtiments**
+Plateforme d’**analyse de la demande électrique européenne** à partir de l’**Actual Load ENTSO-E** publié sur Hugging Face (`hsilvosa/entsoe-day-ahead`, configuration **`actual_load`** uniquement).
 
-Valorisation stratégique : bâtiments en **République Démocratique du Congo**  
-Terrain expérimental : dataset **HEEW** (Arizona State University, États-Unis) — *jamais assimilé à des mesures congolaises*
-
-![Architecture HEEW — Modern Data Stack](docs/architecture/architecture_globale_heew.png)
-
-> **Rôle de ce manuel :** permettre à un étudiant de cloner le dépôt et de reproduire la plateforme.  
-> **Les commandes ci-dessous sont à exécuter par vous.** L’agent d’implémentation ne lance ni Terraform apply, ni Docker, ni téléchargement HEEW complet, ni dbt/Streamlit.
-
----
-
-## 1. Présentation et problématique
-
-**Smart Energy Analytics** centralise des séries horaires multi-énergies, météo et photovoltaïque pour :
-
-- comprendre les profils de consommation ;
-- anticiper les pointes ;
-- évaluer la contribution solaire (si unités/périmètres compatibles) ;
-- préparer des stratégies de gestion énergétique **méthodologiquement** transposables à des bâtiments en RDC.
-
-> Ce n’est **pas** un système de pilotage du réseau SNEL.  
-> C’est un **outil analytique** à l’échelle des **bâtiments**.
-
-### Problématique
-
-> Comment une plateforme Big Data exploitant des données temporelles multi-énergies, météorologiques et photovoltaïques de bâtiments peut-elle aider les gestionnaires d’infrastructures à comprendre les facteurs de consommation, anticiper les périodes de forte demande, évaluer la contribution de la production solaire et concevoir des stratégies de gestion énergétique adaptées aux bâtiments en RDC ?
-
-### Groupe 4
-
-| # | Nom |
-|---|-----|
-| 1 | **NTWARI BENITO ELIE** |
-| 2 | **SEDOU DIANE LEGBIANE** |
-| 3 | **LUMPUNGU YAKAHUMBU JOELSTONE** |
-
-Titulaire : Professeur **Mukenze N.J.** — UPC-FASI Master 1 Big Data Analytics — 2026.
-
----
-
-## 2. Dataset HEEW (scientifique)
-
-| Élément | Détail |
+| Élément | Valeur |
 |---------|--------|
-| Nom | Hierarchical Energy, Emissions and Weather (HEEW) |
-| Publication | Dong et al. (2025), *Scientific Data* |
-| Article | https://doi.org/10.1038/s41597-025-06010-8 |
-| Figshare | https://doi.org/10.6084/m9.figshare.28425647 |
-| Code auteurs | https://github.com/hanjiang98/HEEW-dataset |
-| Volume annoncé | ~11 987 328 enregistrements horaires |
-| Périmètre | 147 bâtiments, 4 communautés, 1 région |
-| Période | 2014-01-01 → 2022-12-31 |
-| Fichiers | 152 CSV (`BN###`, `CN##`, `Total_energy`, `Total_weather`) |
+| Source | [Hugging Face — entsoe-day-ahead / actual_load](https://huggingface.co/datasets/hsilvosa/entsoe-day-ahead) |
+| Unité analytique | **MW** (puissance) — conserver `unit_source` (souvent `MAW`) |
+| Licence dataset | `other` — vérifier les conditions ENTSO-E avant redistribution |
+| Hors périmètre | Pas de mesures RDC / SNEL ; pas de day-ahead prices ; pas de somme aveugle de zones |
 
-Dictionnaire : [`docs/data_dictionary/heew_glossary.md`](docs/data_dictionary/heew_glossary.md).
+> Ne pas mélanger les résolutions **PT15M / PT30M / PT60M** dans une même comparaison sans agrégation explicite.  
+> Ne pas additionner des zones sans contrôler les périmètres (chevauchements possibles).
 
 ---
 
-## 3. Limites et précautions
+## Table des matières
 
-1. **Géographie :** HEEW = ASU / USA, **pas** la RDC.  
-2. **Hiérarchie :** ne jamais additionner bâtiment + communauté + région.  
-3. **Disponibilité partielle :** PV, chauffage, refroidissement selon équipements.  
-4. **Météo :** grain régional — ne pas inventer une météo « par bâtiment ».  
-5. **GES :** `Emission` est **estimé**, pas mesuré bâtiment par bâtiment.  
-6. **Imputations :** HEEW publié est une version nettoyée ; distinguer observé / imputé / absence structurelle dès que les flags le permettent.  
-7. **Aucune colonne inventée** au-delà du glossaire publié + métadonnées d’ingestion.
+1. [Problématique](#1-problématique)
+2. [Objectifs et périmètre](#2-objectifs-et-périmètre)
+3. [Architecture](#3-architecture)
+4. [Choix technologiques](#4-choix-technologiques)
+5. [Structure du dépôt](#5-structure-du-dépôt)
+6. [Modèle de données](#6-modèle-de-données)
+7. [Guide de reproduction](#7-guide-de-reproduction)
+8. [Orchestration Kestra](#8-orchestration-kestra)
+9. [Sécurité et opérations](#9-sécurité-et-opérations)
+10. [Dépannage](#10-dépannage)
 
 ---
 
-## 4. Architecture globale
+## 1. Problématique
 
-```text
-HEEW (Figshare)
-   → Python/Pandas (inspection, validation, Parquet)
-   → Bronze GCS (source + parquet + metadata + reports)
-   → BigQuery sea_raw
-   → dbt → sea_silver → sea_gold
-   → Streamlit (lecture Gold)
-Orchestration : Kestra v1.1 (lancement manuel pour la démo)
-IaC : Terraform (bucket Bronze + 3 datasets BQ)
+Les gestionnaires de réseau européens publient des séries temporelles de **charge électrique réelle** (Actual Load) par zone de marché. Ces données sont volumineuses, multi-résolution et multi-zones : les exploiter « à la main » (téléchargements locaux, tableurs, scripts non versionnés) ne tient pas pour un projet Big Data reproductible.
+
+**Question centrale**
+
+> Comment une plateforme Big Data peut-elle ingérer, historiser et transformer les séries de charge électrique de plusieurs zones européennes afin d’analyser les profils de demande, identifier les périodes de pointe, comparer les comportements entre zones et pays, et mettre en évidence les évolutions temporelles — avec traçabilité, idempotence et un dashboard métier ?
+
+**Contraintes d’ingénierie retenues**
+
+- Pas de data lake local persistant : workdir **éphémère** dans le conteneur Kestra.
+- Ingestion **contrôlée** (`allow_download`) — pas de téléchargement massif silencieux.
+- Infrastructure GCP **déclarative** (Terraform) ; pas de `destroy` automatique.
+- Orchestration **centrale** dans Kestra ; Make / scripts ne font que démarrer l’environnement local.
+
+---
+
+## 2. Objectifs et périmètre
+
+| Objectif | Livrable |
+|----------|----------|
+| Ingestion fiable | Parquet Bronze GCS + manifeste SUCCESS + commit HF |
+| Warehouse | BigQuery RAW → Silver → Gold (médallion) |
+| Qualité | Tests dbt ; validation schéma / unités à l’ingestion |
+| Restitution | Dashboard Streamlit (Load Monitoring) sur Gold uniquement |
+| Reproductibilité | `uv.lock`, Docker Compose, flows versionnés, `.env.example` |
+
+**Hors scope :** prévision ML, prix day-ahead, données hors config `actual_load`, purge automatique des anciens objets HEEW éventuels dans GCS.
+
+---
+
+## 3. Architecture
+
+### 3.1 Vue médallion (données)
+
+```mermaid
+flowchart TB
+  subgraph Source
+    HF["Hugging Face<br/>hsilvosa/entsoe-day-ahead<br/>config: actual_load"]
+  end
+
+  subgraph Orchestration["Orchestration — Kestra 1.1"]
+    F01[01 inspection]
+    F02[02 ingestion Bronze]
+    F03[03 load RAW]
+    F04[04 dbt Silver/Gold]
+    F05[05 dbt test]
+    F06[06 pipeline full]
+    F06 --> F01 --> F02 --> F03 --> F04 --> F05
+  end
+
+  subgraph Bronze["Lake — GCS"]
+    B["gs://sea-bronze-…/bronze/entsoe/actual_load/<br/>source · parquet · manifests · reports"]
+  end
+
+  subgraph Warehouse["Warehouse — BigQuery"]
+    RAW["sea_raw<br/>entsoe_actual_load"]
+    SIL["sea_silver<br/>stg_entsoe_actual_load"]
+    GOLD["sea_gold<br/>fact_electricity_load + dims"]
+  end
+
+  subgraph BI
+    ST[Streamlit Dashboard]
+  end
+
+  HF --> F02
+  F02 --> B
+  B --> F03 --> RAW --> F04 --> SIL --> GOLD --> ST
 ```
 
-Détails : [`docs/architecture/overview.md`](docs/architecture/overview.md) · Audit : [`docs/operations/audit_depot.md`](docs/operations/audit_depot.md).
+### 3.2 Vue composants (runtime local + cloud)
+
+```mermaid
+flowchart LR
+  subgraph Local["Poste développeur"]
+    DC[Docker Compose]
+    PG[(Postgres Kestra)]
+    K[Kestra]
+    DASH[Streamlit]
+    DC --- PG
+    DC --- K
+    DC --- DASH
+  end
+
+  subgraph GCP["Google Cloud"]
+    GCS[(Cloud Storage Bronze)]
+    BQ[(BigQuery<br/>raw / silver / gold)]
+    TF[Terraform IaC]
+  end
+
+  HF[(Hugging Face)]
+
+  K -->|download + validate| HF
+  K -->|Parquet + manifests| GCS
+  K -->|load| BQ
+  K -->|dbt build / test| BQ
+  DASH -->|lecture Gold| BQ
+  TF -.->|bucket + datasets + markers| GCS
+  TF -.->|datasets| BQ
+```
+
+### 3.3 Préfixes Bronze
+
+```
+gs://sea-bronze-<project_number>/bronze/entsoe/actual_load/
+├── source/       # artefacts / copies utiles à la provenance
+├── parquet/      # shards Parquet normalisés
+├── manifests/    # idempotence (SUCCESS / échecs)
+└── reports/      # rapports d’inspection / validation
+```
+
+### 3.4 Séparation des responsabilités
+
+| Couche | Qui pilote | Qui ne pilote pas |
+|--------|------------|-------------------|
+| Conteneurs locaux | `make launch` ou `scripts/launch.*` | — |
+| ELT (download → BQ → dbt) | **Kestra** (flows `00`–`06`) | Makefile |
+| Provisionnement GCP | Terraform (flow `00` ou CLI) | scripts ad hoc `gcloud create` |
 
 ---
 
-## 5. Technologies (justification)
+## 4. Choix technologiques
 
-| Techno | Rôle |
-|--------|------|
-| Terraform | Provisionnement reproductible GCS + BigQuery |
-| Docker Compose | Kestra, Postgres, outils, Streamlit |
-| Kestra 1.1 | Orchestration visuelle pour la soutenance |
-| Python / Pandas / PyArrow | Ingestion chunkée, contrôles scientifiques |
-| GCS | Data Lake Bronze |
-| BigQuery | RAW / SILVER / GOLD |
-| dbt-bigquery | Typage, marts, tests, lineage |
-| Streamlit + Plotly | Restitution décisionnelle |
-| uv | Gestion des dépendances Python |
-| GitHub Actions | CI uniquement (pas de déploiement cloud) |cccc
+| Domaine | Choix | Justification |
+|---------|-------|---------------|
+| **IaC** | Terraform | Bucket Bronze, datasets BQ et markers de préfixes déclaratifs ; apply explicite (`confirm_apply`) |
+| **Runtime local** | Docker Compose | Postgres + Kestra + Streamlit isolés, reproductibles |
+| **Orchestration** | Kestra 1.1 | Flows YAML versionnés, secrets, subflows, inputs `BOOL` ; Process runner |
+| **Packaging Python** | **uv** (`pyproject.toml` + `uv.lock`) | Résolution rapide, arbre **figé** (`uv sync --frozen` en Docker/CI), une seule source de vérité — préféré à un `requirements.txt` plat |
+| **Ingestion** | `huggingface_hub` + PyArrow + pandas | Accès config `actual_load`, validation Parquet, écriture GCS |
+| **Lake** | GCS Parquet | Format colonnaire, partition logique par préfixe, compatible BigQuery |
+| **Warehouse** | BigQuery | Scalable, SQL analytique, intégration dbt native |
+| **Transform** | dbt-bigquery | Staging → marts, tests, documentation des modèles |
+| **BI** | Streamlit + Plotly | Dashboard Load Monitoring ; **état vide explicite** si Gold absent (pas de données fictives) |
+| **Secrets** | `.env` + secret Kestra `GCP_CREDS` | JSON SA hors Git ; Base64 injecté via `setup-kestra-secret` |
+
+**Pourquoi uv plutôt que pip ?**  
+`uv lock` fige l’ensemble du graphe de dépendances. Les images Docker font `uv sync --frozen` : même versions en local, dans Kestra et sur le dashboard. Pas de dérive silencieuse entre `pip install` et un fichier requirements incomplet.
 
 ---
 
-## 6. Arborescence commentée
+## 5. Structure du dépôt
 
-```text
-├── .github/workflows/ci.yml     # CI : pytest, YAML, compose, dbt parse
-├── config/project.yaml          # Config non secrète
-├── dashboard/                   # Streamlit (Gold)
-├── dbt/                         # staging / intermediate / marts
-├── docs/                        # cadrage, architecture, ops, sécurité…
-├── ingestion/sea_ingestion/     # Package Python d’ingestion
-├── orchestration/flows/         # Flows Kestra 01→06
-├── scripts/                     # setup-kestra-secret.ps1, env-check.ps1
-├── terraform/                   # IaC GCP
-├── tests/                       # pytest (données synthétiques)
-├── .env.example                 # Modèle sans secrets
+```
+Smart_Energy_Analytics/
+├── ingestion/sea_ingestion/   # CLI + pipeline HF → Bronze → BQ
+├── orchestration/flows/       # Flows Kestra 00–06
+├── dbt/                       # models staging / marts + tests
+├── dashboard/                 # Streamlit
+├── terraform/                 # GCS + BigQuery + markers
+├── docker/                    # kestra.Dockerfile
+├── scripts/                   # launch / env-check / setup-secrets (Win + Unix)
+├── docs/                      # notes techniques / migration
 ├── docker-compose.yml
-├── Makefile
-├── pyproject.toml
-└── README.md
+├── Makefile                   # wrappers OS-aware
+├── pyproject.toml · uv.lock
+└── .env.example
 ```
 
 ---
 
-## 7. Prérequis (Windows)
+## 6. Modèle de données
 
-- Windows 10/11 + **PowerShell**
-- **Docker Desktop** (backend WSL2 recommandé)
-- **uv** : https://docs.astral.sh/uv/
-- **Terraform** ≥ 1.5
-- Compte GCP + clé JSON du SA déjà fourni (hors dépôt)
-- Optionnel : Git Bash / Make pour les cibles `make`
+### RAW (`sea_raw`)
 
-Projet GCP :
+- Table cible : `entsoe_actual_load` (chargement depuis Bronze Parquet, avec staging si besoin).
 
-| Variable | Valeur |
-|----------|--------|
-| `GCP_PROJECT_ID` | `project-0b3bad03-dba0-4bba-ac3` |
-| `GCP_PROJECT_NUMBER` | `423037641046` |
-| `GCP_REGION` | `us-central1` |
-| `GCP_LOCATION` | `US` |
-| Service account | `bigdata-examen-elie@project-0b3bad03-dba0-4bba-ac3.iam.gserviceaccount.com` |
+### Silver (`sea_silver`)
+
+- `stg_entsoe_actual_load` — typage, nettoyage, normalisation des clés zone / pays / résolution.
+
+### Gold (`sea_gold`)
+
+| Objet | Rôle |
+|-------|------|
+| `fact_electricity_load` | Fait de charge (MW) — partition `observation_date`, cluster `zone_key`, `country_code`, `resolution` |
+| `dim_date` / `dim_time` | Calendrier et horodatage |
+| `dim_zone` / `dim_country` | Référentiels géographiques / marché |
+| `dim_resolution` | PT15M, PT30M, PT60M |
+
+Le dashboard lit **uniquement** Gold.
 
 ---
 
-## 8. Créer le `.env`
+## 7. Guide de reproduction
+
+### 7.1 Prérequis
+
+| Outil | Rôle |
+|-------|------|
+| Docker Desktop (ou Docker Engine + Compose v2) | Conteneurs |
+| Compte GCP + clé JSON service account | GCS + BigQuery |
+| [uv](https://docs.astral.sh/uv/) | Tests / sync local (optionnel si tout passe par Docker) |
+| Make (**optionnel**) | Raccourcis ; sinon utiliser `scripts/` |
+
+APIs GCP attendues : Cloud Storage, BigQuery. Le SA doit pouvoir lire/écrire le bucket et les datasets du projet.
+
+### 7.2 Démarrage selon l’OS
+
+Le Makefile délègue déjà aux bons scripts (`launch.ps1` / `launch.sh`). Si **Make n’est pas installé** (cas fréquent sous Windows), lancez directement le script.
+
+#### Windows (PowerShell)
 
 ```powershell
-cd C:\Users\...\Smart_Energy_Analytics
+# Option A — Make disponible (Chocolatey recommandé ; éviter winget GnuWin32.Make)
+choco install make -y
 Copy-Item .env.example .env
-# Le fichier .env est déjà pré-rempli avec le projet GCP Groupe 4.
-# Éditez-le pour renseigner les chemins credentials.
+# Éditer .env : GCP_CREDENTIALS_PATH = chemin ABSOLU du JSON SA
+make setup-secrets
+make env-check
+make launch
 ```
-
-**Résultat attendu :** fichier `.env` présent, non versionné.
-
----
-
-## 9. Chemin JSON du service account
-
-Dans `.env` :
-
-```env
-GCP_CREDENTIALS_PATH=C:\chemin\vers\bigdata-examen-elie.json
-GOOGLE_APPLICATION_CREDENTIALS=C:\chemin\vers\bigdata-examen-elie.json
-```
-
-Ne jamais coller le contenu JSON dans Git.
-
-**Vérification :**
 
 ```powershell
-.\scripts\env-check.ps1
-```
-
----
-
-## 10. Secret Kestra (`SECRET_GCP_CREDS`)
-
-```powershell
+# Option B — sans Make (équivalent)
+Copy-Item .env.example .env
+# Éditer .env : GCP_CREDENTIALS_PATH
 .\scripts\setup-kestra-secret.ps1
+.\scripts\env-check.ps1
+.\scripts\launch.ps1
 ```
 
-Le script : lit le chemin → vérifie JSON → Base64 → met à jour `.env` en UTF-8 sans BOM → **n’affiche pas** la clé.
-
-**Après modification :** redémarrer Kestra pour recharger les secrets.
-
-Dans les flows : `{{ secret('GCP_CREDS') }}` — jamais de secret en clair dans les YAML.
-
----
-
-## 11–12. Terraform (init / plan / apply)
-
-```powershell
-cd terraform
-Copy-Item terraform.tfvars.example terraform.tfvars
-# Authentification : $env:GOOGLE_APPLICATION_CREDENTIALS = "...\sa.json"
-terraform init
-terraform fmt
-terraform validate
-terraform plan
-# Après relecture du plan :
-terraform apply
-```
-
-**APIs à vérifier** (Console GCP ou `gcloud services enable`) :
-
-- `storage.googleapis.com`
-- `bigquery.googleapis.com`
-
-**Résultat attendu :**
-
-- Bucket `sea-bronze-423037641046` (ou nom override)
-- Datasets `sea_raw`, `sea_silver`, `sea_gold`
-
-**Permissions IAM à confirmer** sur le SA : écriture GCS Bronze, jobUser + dataEditor BigQuery (voir [`docs/security/secrets.md`](docs/security/secrets.md)).
-
----
-
-## 13. Docker Compose
-
-```powershell
-cd ..   # racine dépôt
-docker compose config
-docker compose up -d postgres kestra
-```
-
-**Résultat attendu :** conteneurs `sea-postgres`, `sea-kestra` healthy/up.  
-**UI Kestra :** http://localhost:8080
-
-```powershell
-docker compose logs -f kestra
-```
-
-Arrêt :
-
-```powershell
-docker compose --profile tools --profile dashboard down
-```
-
-> Si `GCP_CREDENTIALS_PATH` est vide, les profils `tools` / `dashboard` (montage du JSON) échoueront — renseignez d’abord le chemin.
-
----
-
-## 14. Kestra — import et exécution manuelle
-
-1. Créer le namespace `sea` dans l’UI.  
-2. Importer les YAML de `orchestration/flows/` (`01` … `06`).  
-3. Pour la démo professeur : exécuter **manuellement** `06_pipeline_full`.  
-4. Laisser `run_download=false` sauf téléchargement volontaire.
-
-Aucune planification toutes les 2 minutes (dataset historique).
-
----
-
-## 15. Inspection et téléchargement HEEW
-
-```powershell
-# Dépendances
-uv sync
-$env:PYTHONPATH = "ingestion"
-
-# Métadonnées Figshare (léger)
-uv run python -m sea_ingestion meta
-
-# Inventaire des CSV déjà présents
-New-Item -ItemType Directory -Force -Path data\raw\heew, data\bronze\parquet, data\reports | Out-Null
-uv run python -m sea_ingestion inventaire
-
-# Téléchargement VOLONTAIRE (complet ou filtré)
-$env:HEEW_ALLOW_DOWNLOAD = "true"
-uv run python -m sea_ingestion download --allow-download --filter BN001   # inspection
-# uv run python -m sea_ingestion download --allow-download               # jeu complet
-```
-
-**Vérification :** fichiers dans `data/raw/heew/`, rapports dans `data/reports/`.
-
----
-
-## 16. Bronze GCS
-
-```powershell
-uv run python -m sea_ingestion validate
-uv run python -m sea_ingestion convert
-uv run python -m sea_ingestion upload-gcs
-```
-
-**Vérification Console GCP :** préfixes `bronze/heew/source|parquet|metadata|reports/`.
-
----
-
-## 17. BigQuery RAW / SILVER / GOLD
-
-```powershell
-uv run python -m sea_ingestion load-bq
-cd dbt
-# profiles.yml utilise les variables d'environnement
-dbt deps
-dbt debug
-dbt build
-dbt test
-dbt docs generate
-```
-
-**Vérification :**
-
-```sql
--- Exemple (Console BigQuery)
-SELECT COUNT(*) FROM `project-0b3bad03-dba0-4bba-ac3.sea_raw.heew_building_energy_raw`;
-SELECT building_id, COUNT(*) FROM `project-0b3bad03-dba0-4bba-ac3.sea_gold.fact_building_energy_hourly`
-GROUP BY 1 LIMIT 20;
-```
-
----
-
-## 18. Dashboard Streamlit
-
-```powershell
-docker compose --profile dashboard up -d --build
-# http://localhost:8501
-```
-
-Attendus : (1) série temporelle Electricity/PV, (2) comparaison bâtiments, états vides/erreur sans données fictives.
-
----
-
-## 19. pytest
-
-```powershell
-$env:PYTHONPATH = "ingestion"
-uv run pytest -q
-```
-
-Les tests utilisent des **données synthétiques** — ils ne remplacent pas HEEW.
-
----
-
-## 20. CI/CD GitHub Actions
-
-- **CI** (`.github/workflows/ci.yml`) : push/PR → uv/pytest → `docker compose config` → YAML Kestra → dbt parse best-effort.  
-- **CD** : désactivé. Un push **ne** lance **pas** d’ingestion ni de ressources cloud.  
-- Aucun secret GCP dans GitHub.
-
----
-
-## 21. Dépannage
-
-| Symptôme | Piste |
-|----------|-------|
-| `SECRET_GCP_CREDS` ignoré | Relancer `setup-kestra-secret.ps1` + restart Kestra |
-| Compose volume credentials | `GCP_CREDENTIALS_PATH` vide ou chemin invalide |
-| Kestra Docker tasks | Docker socket monté ; Docker Desktop démarré |
-| dbt auth | `GOOGLE_APPLICATION_CREDENTIALS` + `GCP_PROJECT_ID` |
-| Dashboard vide | Pipeline non exécuté / table Gold absente |
-| Coûts BQ | Filtres période + cache Streamlit ; éviter `SELECT *` massifs |
-
----
-
-## 22. Coûts et nettoyage
-
-Voir [`docs/operations/cleanup.md`](docs/operations/cleanup.md).  
-`force_destroy_bucket=false` par défaut. **Pas** de `terraform destroy` dans le Makefile.
-
----
-
-## 23. Reproduction depuis un clone vierge (checklist)
-
-1. `git clone` → `Copy-Item .env.example .env`  
-2. Renseigner `GCP_CREDENTIALS_PATH`  
-3. `.\scripts\setup-kestra-secret.ps1`  
-4. `terraform init/plan/apply`  
-5. `docker compose up -d postgres kestra`  
-6. Importer flows → lancer `06_pipeline_full` (après download HEEW volontaire)  
-7. Vérifier GCS + BQ  
-8. `docker compose --profile dashboard up -d`  
-9. `uv run pytest -q`  
-10. Vérifier CI GitHub  
-
-**Aucun résultat n’est « validé » tant que vous ne l’avez pas exécuté et confirmé.**
-
----
-
-## 24. Préparation démo vidéo
-
-1. Montrer le diagramme architecture + problématique (RDC vs ASU).  
-2. UI Kestra : exécution manuelle `06_pipeline_full` et graphe des tâches.  
-3. Console GCS Bronze + BigQuery Gold.  
-4. Streamlit : 2 visualisations + rappel « données USA ».  
-5. dbt docs / lineage.  
-6. Mentionner limites scientifiques (hiérarchie, GES estimés).
-
----
-
-## 25. Makefile (Git Bash / WSL)
+#### Linux / macOS (bash)
 
 ```bash
-make help
-make setup
-make env-check
+# Option A — Make
+cp .env.example .env
+# Éditer .env : GCP_CREDENTIALS_PATH
 make setup-secrets
-make infra-plan
-make up
-make test
+make env-check
+make launch
 ```
 
-Équivalents PowerShell documentés ci-dessus si Make est indisponible.
+```bash
+# Option B — sans Make
+cp .env.example .env
+# Éditer .env : GCP_CREDENTIALS_PATH
+bash scripts/setup-kestra-secret.sh
+bash scripts/env-check.sh
+bash scripts/launch.sh
+```
+
+### 7.3 Variables `.env` critiques
+
+| Variable | Description |
+|----------|-------------|
+| `GCP_CREDENTIALS_PATH` | Chemin absolu du JSON SA (monté dans Streamlit) |
+| `GCP_PROJECT_ID` / `GCP_BUCKET_NAME` | Projet et bucket Bronze |
+| `BQ_*_DATASET` | `sea_raw` / `sea_silver` / `sea_gold` |
+| `SECRET_GCP_CREDS` | Rempli par `setup-kestra-secret` (Base64) |
+| `HF_REPO_ID` / `HF_CONFIG` / `HF_REVISION` | Défauts : `hsilvosa/entsoe-day-ahead` · `actual_load` · `main` |
+
+Ne jamais committer `.env` ni le JSON SA.
+
+### 7.4 URLs après démarrage
+
+| Service | URL |
+|---------|-----|
+| Kestra | http://localhost:8080 |
+| Streamlit | http://localhost:8501 |
+
+### 7.5 Infrastructure GCP
+
+Si le bucket `sea-bronze-<project_number>` et les datasets existent déjà (cas Groupe 4 après apply initial) : **ne pas relancer** un apply destructif. Le flow `00` reste disponible pour un `plan` / `apply` contrôlé (`terraform_action` + `confirm_apply=true`).
+
+Markers attendus :
+
+```text
+gs://sea-bronze-423037641046/bronze/entsoe/actual_load/{source,parquet,manifests,reports}/
+```
+
+Vérification :
+
+```bash
+# Linux / macOS / Git Bash
+gsutil ls "gs://sea-bronze-423037641046/bronze/entsoe/actual_load/"
+
+# Ou
+gcloud storage ls "gs://sea-bronze-423037641046/bronze/entsoe/actual_load/"
+```
+
+### 7.6 Pipeline données (première fois)
+
+1. Ouvrir Kestra → importer les YAML de `orchestration/flows/` (namespace **`sea`**).
+2. Configurer le secret **`GCP_CREDS`** (contenu JSON SA — le script `setup-kestra-secret` prépare aussi `SECRET_GCP_CREDS` pour Compose).
+3. **Skip `00`** si l’infra existe déjà.
+4. Exécuter **`06_pipeline_full`** avec :
+   - `allow_download` = **true** (1ʳᵉ ingestion ; volume de l’ordre de **~335 Mo** pour `actual_load`)
+   - `force_reingest` = false (sauf reprise forcée)
+5. Attendre la fin des steps 01 → 05.
+6. Ouvrir Streamlit : le dashboard se remplit depuis Gold (sinon message d’état vide).
+
+Reprises suivantes : `allow_download=false` si Bronze est déjà peuplé et les manifests SUCCESS sont valides.
+
+### 7.7 Tests unitaires (hôte)
+
+```bash
+uv sync --all-extras
+uv run pytest -q
+# ou : make test
+```
+
+### 7.8 Arrêt
+
+```bash
+make down
+# ou : docker compose down --remove-orphans
+```
+
+---
+
+## 8. Orchestration Kestra
+
+Namespace : **`sea`**. Inputs booléens : type Kestra **`BOOL`** (pas `BOOLEAN`, déprécié en 1.1).
+
+| Flow | Rôle |
+|------|------|
+| `00_infrastructure_setup` | `terraform init/validate/plan` ; `apply` seulement si `terraform_action=apply` **et** `confirm_apply=true`. Pas de destroy. |
+| `01_entsoe_inspection` | Liste des shards HF + commit SHA → rapport |
+| `02_entsoe_ingestion_bronze` | Download (si autorisé) → validation → upload GCS + manifeste |
+| `03_bronze_to_bigquery_raw` | Bronze Parquet → `sea_raw.entsoe_actual_load` |
+| `04_dbt_silver_gold` | `dbt build` |
+| `05_data_quality` | `dbt test` |
+| `06_pipeline_full` | check-infra → 01 → 02 → 03 → 04 → 05 |
+
+Le Makefile **ne lance pas** ces flows : toute l’ELT passe par l’UI (ou l’API) Kestra.
+
+---
+
+## 9. Sécurité et opérations
+
+| Règle | Détail |
+|-------|--------|
+| Secrets | `.env` local + secret Kestra `GCP_CREDS` ; flows : `{{ secret('GCP_CREDS') }}` |
+| Apply Terraform | Explicite et confirmé ; jamais de destroy dans les flows |
+| Download HF | Gate `allow_download` (défaut `false`) |
+| Dashboard | Credentials montés en lecture seule (`:ro`) |
+| Données fictives | Interdites dans Streamlit si Gold vide |
+
+**Cibles Make utiles**
+
+| Cible | Effet |
+|-------|--------|
+| `make launch` | Build + up + affichage URLs |
+| `make up` / `down` / `logs` | Ops Compose |
+| `make setup-secrets` | Génère `SECRET_GCP_CREDS` |
+| `make env-check` | Contrôle variables / chemins |
+| `make test` | pytest via uv |
+
+Équivalents sans Make : `scripts/launch.{ps1,sh}`, `setup-kestra-secret.{ps1,sh}`, `env-check.{ps1,sh}`.
+
+---
+
+## 10. Dépannage
+
+| Symptôme | Piste |
+|----------|--------|
+| `make` introuvable (Windows) | Utiliser `.\scripts\launch.ps1` ; ou `choco install make -y` (éviter GnuWin32 via winget) |
+| Flow 02 / 06 sans données Bronze | Relancer avec `allow_download=true` |
+| Flow 03 : Parquet introuvable | Vérifier `gsutil ls …/parquet/` ; ré-exécuter 02 |
+| Streamlit vide | Gold non peuplé → terminer 04 ; pas un bug d’UI |
+| Auth GCP dans Kestra | Resecrétiser `GCP_CREDS` ; relancer `setup-kestra-secret` |
+| Image Kestra sans `huggingface_hub` | Rebuild : `scripts/launch.*` ou `docker compose up -d --build` |
+| Inputs flow rejetés | Utiliser le type **`BOOL`**, pas `BOOLEAN` |
 
 ---
 
 ## Documentation complémentaire
 
-| Doc | Lien |
-|-----|------|
-| Audit dépôt | [`docs/operations/audit_depot.md`](docs/operations/audit_depot.md) |
-| Secrets | [`docs/security/secrets.md`](docs/security/secrets.md) |
-| Glossaire HEEW | [`docs/data_dictionary/heew_glossary.md`](docs/data_dictionary/heew_glossary.md) |
-| ADR stack | [`docs/decisions/adr-001-stack.md`](docs/decisions/adr-001-stack.md) |
-| Fiche cadrage | [`docs/cadrage/01_Fiche_de_cadrage_Groupe4_HEEW.docx`](docs/cadrage/01_Fiche_de_cadrage_Groupe4_HEEW.docx) |
-| Architecture Word | [`docs/architecture/02_Architecture_globale_Groupe4_HEEW.docx`](docs/architecture/02_Architecture_globale_Groupe4_HEEW.docx) |
-| Guide examen | [`guide-examen-big-data-upc-2026.pdf`](guide-examen-big-data-upc-2026.pdf) |
+| Document | Contenu |
+|----------|---------|
+| `orchestration/README.md` | Détail des flows |
+| `terraform/README.md` | Ressources GCP |
+| `docs/` | Notes d’architecture / qualité |
+| `docs/migration/ENTSOE_AUDIT_AND_PLAN.md` | Historique technique de bascule source (audit / plan) |
 
 ---
 
-## Licence & mention académique
-
-Projet académique **UPC-FASI 2026 — Groupe 4**.  
-Toute communication doit rappeler : **données HEEW (ASU / USA) / valorisation méthodologique RDC**.
+*Smart Energy Analytics — Groupe 4 · UPC-FASI · 2026*

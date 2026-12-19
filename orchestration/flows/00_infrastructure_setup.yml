@@ -1,0 +1,182 @@
+# =============================================================================
+# Flow 00 — Infrastructure GCP via Terraform (IaC UPC)
+# Kestra exécute terraform ; pas de gcloud create ad hoc.
+# Jamais de terraform destroy ici.
+# Kestra v1.1 — inputs : defaults ⇒ required: true
+# =============================================================================
+id: 00_infrastructure_setup
+namespace: sea
+description: |
+  Prépare et vérifie l'infra GCP (bucket Bronze + datasets sea_raw/silver/gold)
+  via Terraform (state idempotent). Par défaut : plan uniquement.
+  Pour apply : terraform_action=apply ET confirm_apply=true après revue du plan.
+
+labels:
+  project: smart-energy-analytics
+  stage: infra
+
+inputs:
+  - id: terraform_action
+    type: SELECT
+    displayName: Action Terraform
+    description: plan = lecture seule ; apply = provisionne (nécessite confirm_apply)
+    values:
+      - plan
+      - apply
+    defaults: plan
+    required: true
+
+  # Kestra ≥0.23 : BOOL (pas BOOLEAN déprécié)
+  - id: confirm_apply
+    type: BOOL
+    displayName: Confirmer terraform apply
+    description: Doit être true pour autoriser apply. Ignoré si action=plan. Aucun destroy.
+    defaults: false
+    required: true
+
+tasks:
+  - id: check_env
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Vérifie les variables GCP requises
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - |
+        set -e
+        test -n "${GCP_PROJECT_ID:-}" || { echo "GCP_PROJECT_ID manquant"; exit 1; }
+        test -n "${GCP_PROJECT_NUMBER:-}" || { echo "GCP_PROJECT_NUMBER manquant"; exit 1; }
+        test -n "${GCP_BUCKET_NAME:-}" || { echo "GCP_BUCKET_NAME manquant"; exit 1; }
+        echo "OK env : project=${GCP_PROJECT_ID} bucket=${GCP_BUCKET_NAME}"
+
+  - id: write_credentials
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Écrit le JSON SA temporaire (jamais loggé)
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - |
+        set -e
+        printf '%s' '{{ secret('GCP_CREDS') }}' > /tmp/gcp-creds.json
+        test -s /tmp/gcp-creds.json || { echo "SECRET_GCP_CREDS vide — lancer make setup-secrets"; exit 1; }
+        export GOOGLE_APPLICATION_CREDENTIALS=/tmp/gcp-creds.json
+        echo "Credentials écrits (taille non affichée)."
+
+  - id: generate_tfvars
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Génère terraform.tfvars depuis .env (non versionné)
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - |
+        set -e
+        cd /app/project/terraform
+        cat > terraform.tfvars <<EOF
+        project_id     = "${GCP_PROJECT_ID}"
+        project_number = "${GCP_PROJECT_NUMBER}"
+        region         = "${GCP_REGION:-us-central1}"
+        location       = "${GCP_LOCATION:-US}"
+        bronze_bucket_name = "${GCP_BUCKET_NAME}"
+        bq_raw_dataset    = "${BQ_RAW_DATASET:-sea_raw}"
+        bq_silver_dataset = "${BQ_SILVER_DATASET:-sea_silver}"
+        bq_gold_dataset   = "${BQ_GOLD_DATASET:-sea_gold}"
+        force_destroy_bucket = false
+        EOF
+        echo "terraform.tfvars généré (force_destroy=false)."
+
+  - id: terraform_init
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: terraform init
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+    commands:
+      - |
+        set -e
+        command -v terraform >/dev/null || { echo "terraform absent de l'image Kestra"; exit 1; }
+        cd /app/project/terraform
+        terraform init -input=false
+    timeout: PT15M
+
+  - id: terraform_validate
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: terraform validate
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+    commands:
+      - |
+        set -e
+        cd /app/project/terraform
+        terraform validate
+
+  - id: terraform_plan
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: terraform plan (toujours exécuté — revue avant apply)
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+    commands:
+      - |
+        set -e
+        cd /app/project/terraform
+        terraform plan -input=false -out=/tmp/sea.tfplan
+        echo "Plan écrit : /tmp/sea.tfplan — relire les logs avant apply."
+    timeout: PT20M
+
+  - id: maybe_apply
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ inputs.terraform_action == 'apply' and inputs.confirm_apply == true }}"
+    then:
+      - id: terraform_apply
+        type: io.kestra.plugin.scripts.shell.Commands
+        description: terraform apply du plan validé (pas de destroy)
+        taskRunner:
+          type: io.kestra.plugin.core.runner.Process
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+        commands:
+          - |
+            set -e
+            cd /app/project/terraform
+            terraform apply -input=false /tmp/sea.tfplan
+        timeout: PT30M
+    else:
+      - id: skip_apply
+        type: io.kestra.plugin.core.log.Log
+        message: |
+          Apply non exécuté (action={{ inputs.terraform_action }}, confirm={{ inputs.confirm_apply }}).
+          Pour provisionner : terraform_action=apply et confirm_apply=true après revue du plan.
+          Aucun terraform destroy n'est prévu dans ce flow.
+
+  - id: verify_resources
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Vérifie bucket + datasets via Python
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PYTHONPATH: /app/project/ingestion
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+      SEA_WORK_DIR: /tmp/sea-work
+    commands:
+      - |
+        set -e
+        cd /app/project
+        set +e
+        python -m sea_ingestion check-infra
+        rc=$?
+        set -e
+        rm -f /tmp/gcp-creds.json
+        if [ "$rc" -eq 0 ]; then
+          echo "Infra GCP OK (bucket + datasets)."
+          exit 0
+        fi
+        if [ "{{ inputs.terraform_action }}" = "apply" ]; then
+          echo "ERREUR : apply terminé mais ressources manquantes."
+          exit 1
+        fi
+        echo "ATTENTION : ressources incomplètes après plan — relancer avec terraform_action=apply et confirm_apply=true."
+        exit 0
+    timeout: PT10M

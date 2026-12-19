@@ -1,53 +1,30 @@
 version: 2
 
-# Sources RAW BigQuery (chargées depuis Bronze Parquet).
-# Noms de colonnes : glossaire Dong et al. 2025 Table 2 + colonnes techniques d'ingestion.
-# À valider après inspection réelle des fichiers.
-
 sources:
   - name: sea_raw
     description: >
-      Couche RAW HEEW. Données importées depuis GCS Bronze.
-      Origine expérimentale : Arizona State University (USA).
+      Couche RAW — ENTSO-E Actual Load importé depuis GCS Bronze (Parquet).
       Ne pas utiliser directement dans le dashboard.
     database: "{{ env_var('GCP_PROJECT_ID') }}"
     schema: "{{ env_var('BQ_RAW_DATASET', 'sea_raw') }}"
     tables:
-      - name: heew_building_energy_raw
-        description: Énergie horaire au niveau bâtiment (BN###) — grain principal.
+      - name: entsoe_actual_load
+        description: Charge électrique réelle par zone et timestamp UTC.
         columns:
-          - name: Year
-          - name: Month
-          - name: Day
-          - name: Hour
-          - name: Weekday
-          - name: Electricity
-            description: Puissance électrique (kW) — publication.
-          - name: PV
-            description: Production PV (kW) — peut être absente structurellement.
-          - name: Cooling
-            description: Refroidissement (Ton) — disponibilité partielle.
-          - name: Heat
-            description: Chauffage (mmBtu) — disponibilité partielle.
-          - name: Total_Energy
-            description: Total Energy normalisé (mmBTU) — publication.
-          - name: Emission
-            description: GES estimé (Ton) — pas une mesure directe.
-          - name: source_file
-          - name: hierarchy_level
-          - name: entity_id
-          - name: ingested_at_utc
-
-      - name: heew_community_energy_raw
-        description: >
-          Agrégats communautaires (CN##). Contrôle / comparaison uniquement.
-          Ne jamais additionner aux bâtiments.
-
-      - name: heew_region_energy_raw
-        description: Agrégat régional (Total_energy). Ne jamais additionner aux autres niveaux.
-
-      - name: heew_weather_raw
-        description: >
-          Météo régionale (Total_weather). Variables citées dans la publication :
-          temperature, dew point, humidity, wind speed, wind gust, pressure, precipitation.
-          En-têtes exacts à confirmer à l'inspection — ne pas inventer.
+          - name: record_id
+            description: Identifiant stable de l'enregistrement
+            tests:
+              - not_null
+          - name: timestamp_utc
+            tests:
+              - not_null
+          - name: zone_key
+            tests:
+              - not_null
+          - name: country_code
+            tests:
+              - not_null
+          - name: load
+            description: Charge (unité source dans unit — souvent MAW = MW)
+          - name: resolution
+            description: PT15M | PT30M | PT60M

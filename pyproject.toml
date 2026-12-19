@@ -2,16 +2,17 @@
 # Smart Energy Analytics — dépendances Python (uv)
 # Capstone UPC-FASI | Groupe 4 | 2026
 #
-# Installation documentée :
-#   uv sync
+# Dépendances : uv uniquement (pas de requirements.txt / pip -r).
+#   uv sync --all-extras
+#   uv lock
 #   uv run pytest
 #   uv run python -m sea_ingestion --help
 # =============================================================================
 
 [project]
 name = "smart-energy-analytics"
-version = "0.2.0"
-description = "Plateforme Big Data HEEW — ingestion, dbt, dashboard (UPC-FASI Groupe 4)"
+version = "0.3.0"
+description = "Smart Energy Analytics — ENTSO-E Actual Load (UPC-FASI Groupe 4)"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
@@ -22,21 +23,20 @@ dependencies = [
   "python-dotenv>=1.0.1,<2",
   "pyyaml>=6.0.1,<7",
   "requests>=2.32.0,<3",
-  # Traitement données (chunks / Parquet)
+  "huggingface_hub>=0.26.0,<1",
+  # Traitement données (Parquet)
   "pandas>=2.2.0,<3",
   "pyarrow>=16.0.0,<19",
   # GCP
   "google-cloud-storage>=2.18.0,<3",
   "google-cloud-bigquery>=3.25.0,<4",
   "db-dtypes>=1.2.0,<2",
-  # Analytics engineering (CLI locale / conteneur dbt)
+  # Analytics engineering
   "dbt-core>=1.8.0,<1.10",
   "dbt-bigquery>=1.8.0,<1.10",
   # Dashboard
   "streamlit>=1.37.0,<2",
   "plotly>=5.22.0,<6",
-  # Prévision simple (séparation temporelle)
-  "scikit-learn>=1.5.0,<2",
   "numpy>=1.26.0,<3",
 ]
 

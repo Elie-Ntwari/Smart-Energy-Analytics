@@ -1,31 +1,17 @@
-"""
-CLI d'ingestion HEEW.
-
-Exemples (documentés — à lancer par l'humain) :
-  uv run python -m sea_ingestion meta
-  uv run python -m sea_ingestion inventaire
-  uv run python -m sea_ingestion download --allow-download
-  uv run python -m sea_ingestion convert
-  uv run python -m sea_ingestion upload-gcs
-  uv run python -m sea_ingestion load-bq
-"""
+"""CLI ingestion ENTSO-E Actual Load — uv run python -m sea_ingestion …"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
-from pathlib import Path
 
 from . import __version__
-from .bq_load import load_all_levels, load_level_from_gcs
+from .bq_load import load_entsoe_actual_load
 from .config import get_settings
-from .convert import convert_directory
-from .figshare import download_files, fetch_article_metadata, save_metadata
-from .gcs_upload import upload_tree
-from .inspect_data import inventaire, write_inventory
+from .entsoe_pipeline import run_bronze_pipeline, run_inspection
+from .infra_check import check_gcp_resources
 from .report import build_ingestion_report, write_report
-from .validate import validate_csv_file
 
 
 def _print_json(obj: object) -> None:
@@ -33,176 +19,101 @@ def _print_json(obj: object) -> None:
 
 
 def cmd_meta(_: argparse.Namespace) -> int:
-    settings = get_settings()
-    meta = fetch_article_metadata(settings=settings)
-    out = settings.local_reports_dir / "metadata"
-    path = save_metadata(meta, out, settings=settings)
-    files = meta.get("files") or []
-    summary = {
-        "title": meta.get("title"),
-        "figshare_id": settings.figshare_article_id,
-        "n_files": len(files),
-        "saved": str(path),
-        "doi": settings.figshare_doi,
-    }
-    _print_json(summary)
-    return 0
+    return cmd_inspect(argparse.Namespace(revision=None))
 
 
-def cmd_inventaire(args: argparse.Namespace) -> int:
-    settings = get_settings()
-    payload = inventaire(settings=settings, limit=args.limit)
-    out = settings.local_reports_dir / "inventory_heew.json"
-    write_inventory(payload, out)
-    write_report(
-        build_ingestion_report(stage="inspect", details={"inventory_path": str(out), "file_count": payload["file_count"]}),
-        settings.local_reports_dir / "report_inspect.json",
-    )
-    print(f"Inventaire écrit : {out} ({payload['file_count']} fichiers)")
-    return 0
-
-
-def cmd_download(args: argparse.Namespace) -> int:
-    settings = get_settings()
-    meta = fetch_article_metadata(settings=settings)
-    save_metadata(meta, settings.local_reports_dir / "metadata", settings=settings)
-    results = download_files(
-        meta,
-        settings.local_raw_dir,
-        allow_download=True if args.allow_download else None,
-        settings=settings,
-        name_filter=args.filter,
-    )
-    report = build_ingestion_report(
-        stage="download",
-        details={"files": [{"name": r["name"], "status": r["status"], "sha256": r["sha256"], "size": r["size"]} for r in results]},
-    )
-    write_report(report, settings.local_reports_dir / "report_download.json")
-    print(f"Téléchargement terminé : {len(results)} fichier(s). Rapport : report_download.json")
-    return 0
-
-
-def cmd_validate(args: argparse.Namespace) -> int:
-    settings = get_settings()
-    files = sorted(settings.local_raw_dir.glob("*.csv"))
-    if args.limit:
-        files = files[: args.limit]
-    results = [validate_csv_file(p) for p in files]
-    out = settings.local_reports_dir / "report_validate.json"
-    write_report(build_ingestion_report(stage="validate", details={"results": results}), out)
-    ok = sum(1 for r in results if r.get("ok"))
-    print(f"Validation : {ok}/{len(results)} OK — {out}")
-    return 0 if ok == len(results) else 1
-
-
-def cmd_convert(args: argparse.Namespace) -> int:
-    settings = get_settings()
-    out_dir = settings.local_bronze_dir / "parquet"
-    results = convert_directory(
-        settings.local_raw_dir,
-        out_dir,
-        level_filter=args.level,
-        limit=args.limit,
-    )
-    write_report(
-        build_ingestion_report(stage="convert", details={"results": results}),
-        settings.local_reports_dir / "report_convert.json",
-    )
-    print(f"Conversion : {len(results)} fichier(s) → {out_dir}")
-    return 0
-
-
-def cmd_upload_gcs(args: argparse.Namespace) -> int:
-    settings = get_settings()
-    results = []
-    # Sources CSV
-    if not args.parquet_only:
-        results.extend(
-            upload_tree(
-                settings.local_raw_dir,
-                settings.gcs_source_prefix,
-                pattern="*.csv",
-                settings=settings,
-            )
+def cmd_inspect(args: argparse.Namespace) -> int:
+    try:
+        discovery = run_inspection(revision=args.revision)
+        _print_json(
+            {
+                "commit_sha": discovery["commit_sha"],
+                "file_count": discovery["file_count"],
+                "repo_id": discovery["repo_id"],
+                "config": discovery["config"],
+            }
         )
-    # Parquet
-    parquet_root = settings.local_bronze_dir / "parquet"
-    if parquet_root.exists():
-        results.extend(
-            upload_tree(
-                parquet_root,
-                settings.gcs_parquet_prefix,
-                pattern="**/*.parquet",
-                settings=settings,
-            )
-        )
-    # Rapports / metadata
-    if settings.local_reports_dir.exists():
-        results.extend(
-            upload_tree(
-                settings.local_reports_dir,
-                settings.gcs_reports_prefix,
-                pattern="**/*",
-                settings=settings,
-            )
-        )
-    write_report(
-        build_ingestion_report(stage="upload_gcs", details={"uploads": results}),
-        settings.local_reports_dir / "report_upload_gcs.json",
-    )
-    print(f"Upload GCS : {len(results)} objet(s)")
-    return 0
+        return 0
+    except Exception as exc:
+        print(f"ERREUR inspect : {exc}", flush=True)
+        return 1
 
 
-def cmd_load_bq(args: argparse.Namespace) -> int:
+def cmd_check_infra(_: argparse.Namespace) -> int:
+    result = check_gcp_resources()
+    _print_json(result)
+    return 0 if result.get("ok") else 1
+
+
+def cmd_bronze_pipeline(args: argparse.Namespace) -> int:
+    try:
+        manifest = run_bronze_pipeline(
+            allow_download=bool(args.allow_download),
+            force=bool(args.force),
+            revision=args.revision,
+        )
+        _print_json(
+            {
+                "status": manifest.get("status"),
+                "commit_sha": manifest.get("commit_sha"),
+                "validated_file_count": manifest.get("validated_file_count"),
+                "total_rows": manifest.get("total_rows"),
+            }
+        )
+        return 0 if manifest.get("status") == "SUCCESS" else 1
+    except Exception as exc:
+        print(f"ERREUR bronze-pipeline : {exc}", flush=True)
+        return 1
+
+
+def cmd_load_bq(_: argparse.Namespace) -> int:
     settings = get_settings()
-    if args.level:
-        results = [load_level_from_gcs(args.level, settings=settings)]
-    else:
-        results = load_all_levels(settings=settings)
-    write_report(
-        build_ingestion_report(stage="load_bq", details={"loads": results}),
-        settings.local_reports_dir / "report_load_bq.json",
-    )
-    _print_json(results)
-    return 0
+    try:
+        result = load_entsoe_actual_load(settings=settings)
+        write_report(
+            build_ingestion_report(stage="load_bq", details=result),
+            settings.local_reports_dir / "report_load_bq.json",
+        )
+        _print_json(result)
+        return 0
+    except (FileNotFoundError, RuntimeError) as exc:
+        print(f"ERREUR load-bq : {exc}", flush=True)
+        return 1
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sea-ingest",
-        description="Ingestion HEEW — Smart Energy Analytics (Groupe 4 UPC)",
+        description="Ingestion ENTSO-E Actual Load — Smart Energy Analytics",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_meta = sub.add_parser("meta", help="Récupérer les métadonnées Figshare (sans télécharger les données)")
+    p_meta = sub.add_parser("meta", help="Alias de inspect (métadonnées HF)")
     p_meta.set_defaults(func=cmd_meta)
 
-    p_inv = sub.add_parser("inventaire", help="Inventorier les CSV locaux")
-    p_inv.add_argument("--limit", type=int, default=None)
-    p_inv.set_defaults(func=cmd_inventaire)
+    p_inv = sub.add_parser("inspect", help="Lister les Parquet actual_load + commit SHA")
+    p_inv.add_argument("--revision", default=None, help="Révision HF (défaut: HF_REVISION/main)")
+    p_inv.set_defaults(func=cmd_inspect)
 
-    p_dl = sub.add_parser("download", help="Télécharger HEEW depuis Figshare (volontaire)")
-    p_dl.add_argument("--allow-download", action="store_true", help="Autorisation explicite")
-    p_dl.add_argument("--filter", type=str, default=None, help="Filtre de nom (ex. BN001, weather)")
-    p_dl.set_defaults(func=cmd_download)
+    # Compat alias
+    p_old = sub.add_parser("inventaire", help="Alias de inspect")
+    p_old.add_argument("--revision", default=None)
+    p_old.set_defaults(func=cmd_inspect)
 
-    p_val = sub.add_parser("validate", help="Valider un échantillon des CSV")
-    p_val.add_argument("--limit", type=int, default=None)
-    p_val.set_defaults(func=cmd_validate)
+    p_chk = sub.add_parser("check-infra", help="Vérifier bucket GCS + datasets BigQuery")
+    p_chk.set_defaults(func=cmd_check_infra)
 
-    p_conv = sub.add_parser("convert", help="CSV → Parquet Bronze local")
-    p_conv.add_argument("--level", choices=["building", "community", "region", "weather"], default=None)
-    p_conv.add_argument("--limit", type=int, default=None)
-    p_conv.set_defaults(func=cmd_convert)
+    p_br = sub.add_parser(
+        "bronze-pipeline",
+        help="Download HF → validate → GCS Bronze + manifeste",
+    )
+    p_br.add_argument("--allow-download", action="store_true")
+    p_br.add_argument("--force", action="store_true", help="Retélécharger même si GCS existe")
+    p_br.add_argument("--revision", default=None)
+    p_br.set_defaults(func=cmd_bronze_pipeline)
 
-    p_up = sub.add_parser("upload-gcs", help="Upload Bronze vers GCS")
-    p_up.add_argument("--parquet-only", action="store_true")
-    p_up.set_defaults(func=cmd_upload_gcs)
-
-    p_bq = sub.add_parser("load-bq", help="Charger Parquet GCS → BigQuery RAW")
-    p_bq.add_argument("--level", choices=["building", "community", "region", "weather"], default=None)
+    p_bq = sub.add_parser("load-bq", help="Parquet GCS → BigQuery sea_raw.entsoe_actual_load")
     p_bq.set_defaults(func=cmd_load_bq)
 
     return parser

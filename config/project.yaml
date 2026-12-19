@@ -1,4 +1,4 @@
-# Smart Energy Analytics — project configuration (non-secret)
+# Smart Energy Analytics — configuration non secrète
 # Capstone Big Data Analytics | UPC-FASI | Master 1 | Groupe 4 | 2026
 
 project:
@@ -7,38 +7,34 @@ project:
   domain: energy
   academic_year: 2026
   institution: UPC-FASI
-  vision: building-energy-analytics-forecasting-optimization
-  geographic_ambition: DRC
-  experimental_geography: United States (Arizona State University)
+  vision: electricity-load-analytics-entsoe
 
 dataset:
-  name: HEEW
-  full_name: Hierarchical Energy, Emissions and Weather Dataset
-  publication: Dong et al. (2025), Scientific Data
-  article_doi: https://doi.org/10.1038/s41597-025-06010-8
-  figshare_doi: https://doi.org/10.6084/m9.figshare.28425647
-  github: https://github.com/hanjiang98/HEEW-dataset
-  # schema_inspected: false
-  expected_grain: hourly
-  indicative_records: 11987328
-  indicative_buildings: 147
-  indicative_communities: 4
-  indicative_files: 152
-  period: 2014-01-01 to 2022-12-31
+  name: ENTSO-E Actual Load
+  publisher: Hugging Face dataset hsilvosa/entsoe-day-ahead
+  config: actual_load
+  url: https://huggingface.co/datasets/hsilvosa/entsoe-day-ahead
+  format: parquet
+  unit: MW
+  unit_source_code_note: "Source often uses MAW (ENTSO-E code for MW)"
+  indicative_records: 7690918
+  indicative_period: 2015-01-01 to 2026-07-31
+  indicative_zones: 48
+  indicative_countries: 34
+  resolutions: [PT15M, PT30M, PT60M]
+  license_note: "license other — verify ENTSO-E / dataset card terms"
   disclaimer: >
-    ASU / USA experimental dataset only. Not Congolese building data.
-    Do not present HEEW results as DRC results. Respect hierarchy
-    (building / community / region) to avoid double counting.
+    European electricity actual load. Not Congolese / SNEL measurements.
+    Do not blindly sum zones or mix resolutions.
 
 architecture:
   orchestrator: kestra
-  ingestion: python_pandas
+  ingestion: python_pyarrow
   lake_format: parquet
   lake_provider: gcs
   warehouse: bigquery
   transform: dbt
   bi: streamlit
-  streaming_optional: true
 
 medallion:
   bronze: gcs_parquet
@@ -51,28 +47,28 @@ gcp:
   region: us-central1
   location: US
   bronze_bucket_pattern: sea-bronze-<project_number>
+  bronze_prefix: bronze/entsoe/actual_load/
   datasets:
     raw: sea_raw
     silver: sea_silver
     gold: sea_gold
 
-dimensional_model_proposed:
-  - fact_building_energy_hourly
-  - fact_community_energy_hourly
-  - fact_weather_hourly
+dimensional_model:
+  - fact_electricity_load
+  - dim_date
   - dim_time
-  - dim_building
-  - dim_community
-  - dim_energy_metric
+  - dim_zone
+  - dim_country
+  - dim_resolution
 
-kpis_planned:
-  - avg_electricity_kw
-  - observed_peak_power
-  - estimated_electric_energy
-  - pv_production
-  - pv_coverage_rate
-  - peak_to_average_ratio
-  - consumption_per_building
-  - weather_energy_association
-  - demand_forecast_mae
-  - data_completeness_rate
+kpis:
+  - avg_load_mw
+  - max_load_mw
+  - min_load_mw
+  - n_observations
+  - n_zones
+  - n_countries
+  - peak_hour
+  - hourly_profile
+  - weekly_profile
+  - load_factor

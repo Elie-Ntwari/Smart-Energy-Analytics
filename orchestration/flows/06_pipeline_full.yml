@@ -1,40 +1,65 @@
 # =============================================================================
-# Flow 06 — Pipeline complet (enchaînement manuel pour démonstration)
+# Flow 06 — Pipeline complet ENTSO-E Actual Load
+# check-infra → 01 → 02 → 03 → 04 → 05
 # =============================================================================
 id: 06_pipeline_full
 namespace: sea
 description: |
-  Enchaîne : inspection → bronze → BQ RAW → dbt → qualité.
-  À lancer MANUELLEMENT depuis l'UI Kestra pour la démo.
-  Pas de planification toutes les 2 minutes (dataset historique statique).
-  HEEW_ALLOW_DOWNLOAD reste false par défaut dans le sous-flow bronze.
+  Orchestration complète : vérif infra → inspection HF → Bronze → RAW → dbt → tests.
+  À lancer manuellement. Pas de planification agressive.
 
 labels:
   project: smart-energy-analytics
   stage: full
 
 inputs:
-  - id: run_download
-    type: BOOLEAN
+  - id: allow_download
+    type: BOOL
+    displayName: Autoriser téléchargement Hugging Face (flow 02)
     defaults: false
-    description: Propager un téléchargement volontaire vers le flow Bronze
+    required: true
+
+  - id: force_reingest
+    type: BOOL
+    displayName: Forcer ré-ingestion Bronze
+    defaults: false
+    required: true
 
 tasks:
+  - id: step_00_check_infra
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Vérifie bucket GCS + datasets BQ
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PYTHONPATH: /app/project/ingestion
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+      SEA_WORK_DIR: /tmp/sea-work
+    commands:
+      - |
+        set -e
+        printf '%s' '{{ secret('GCP_CREDS') }}' > /tmp/gcp-creds.json
+        cd /app/project
+        python -m sea_ingestion check-infra
+        rm -f /tmp/gcp-creds.json
+    timeout: PT10M
+
   - id: step_01_inspection
     type: io.kestra.plugin.core.flow.Subflow
     namespace: sea
-    flowId: 01_heew_inspection
+    flowId: 01_entsoe_inspection
     wait: true
     transmitFailed: true
 
   - id: step_02_bronze
     type: io.kestra.plugin.core.flow.Subflow
     namespace: sea
-    flowId: 02_heew_ingestion_bronze
+    flowId: 02_entsoe_ingestion_bronze
+    inputs:
+      allow_download: "{{ inputs.allow_download }}"
+      force_reingest: "{{ inputs.force_reingest }}"
     wait: true
     transmitFailed: true
-    inputs:
-      run_download: "{{ inputs.run_download }}"
 
   - id: step_03_raw
     type: io.kestra.plugin.core.flow.Subflow
@@ -60,15 +85,6 @@ tasks:
   - id: bilan
     type: io.kestra.plugin.core.log.Log
     message: |
-      Pipeline SEA terminé.
-      Vérifier : GCS Bronze, BigQuery sea_raw/sea_silver/sea_gold, rapports data/reports.
-      Dashboard : docker compose --profile dashboard up -d
-      Rappel : résultats expérimentaux ASU/USA — pas RDC/SNEL.
-
-# Planification volontairement absente (dataset historique).
-# Pour une planification rare (ex. hebdomadaire), décommenter après justification :
-# triggers:
-#   - id: weekly
-#     type: io.kestra.plugin.core.trigger.Schedule
-#     cron: "0 6 * * 1"
-#     disabled: true
+      Pipeline SEA terminé (ENTSO-E Actual Load).
+      Vérifier : GCS bronze/entsoe/actual_load, BigQuery sea_raw/silver/gold.
+      Dashboard : http://localhost:8501

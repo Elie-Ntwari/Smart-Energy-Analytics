@@ -86,7 +86,7 @@ env/
 htmlcov/
 .tox/
 .nox/
-# uv.lock peut être versionné lorsqu'il est généré via `uv lock`
+# uv.lock EST versionné (reproductibilité CI / Docker)
 
 # -----------------------------------------------------------------------------
 # dbt
