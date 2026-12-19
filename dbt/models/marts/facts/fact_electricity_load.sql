@@ -1,9 +1,9 @@
 {{
   config(
     materialized='table',
-    partition_by={'field': 'observation_date', 'data_type': 'date'},
+    partition_by={'field': 'observation_date', 'data_type': 'date', 'granularity': 'month'},
     cluster_by=['zone_key', 'country_code', 'resolution'],
-    description='Fait charge électrique — grain zone × timestamp (résolution source). Partition date, cluster zone/pays/résolution.'
+    description='Fait charge électrique — grain zone × timestamp (résolution source). Partition mois (historique > 4000 jours), cluster zone/pays/résolution.'
   )
 }}
 

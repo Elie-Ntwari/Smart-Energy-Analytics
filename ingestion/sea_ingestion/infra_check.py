@@ -51,7 +51,7 @@ def check_gcp_resources(*, settings: Settings | None = None) -> dict[str, Any]:
                 missing.append(f"dataset {k}")
         result["missing"] = missing
         result["hint"] = (
-            "Exécuter le flow Kestra 00_infrastructure_setup avec "
-            "terraform_action=apply et confirm_apply=true après revue du plan."
+            "Exécuter le flow Kestra 00_infrastructure_setup "
+            "(plan + apply automatiques)."
         )
     return result

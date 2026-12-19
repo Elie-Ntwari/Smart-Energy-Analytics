@@ -36,5 +36,5 @@ docker compose --profile tools run --rm dbt dbt build
 
 - `source()` → RAW ; `ref()` → modèles dbt
 - Dashboard = **Gold uniquement**
-- Hiérarchie : ne pas additionner building + community + region
-- Géographie : ASU / USA
+- `fact_electricity_load` : partition mensuelle (`observation_date`) — l’historique ENTSO-E dépasse 4 000 jours
+- Ne pas additionner les zones sans contrôler les périmètres ; ne pas mélanger PT15M / PT30M / PT60M

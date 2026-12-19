@@ -1,31 +1,28 @@
 # =============================================================================
 # Flow 02 — Ingestion Bronze ENTSO-E Actual Load
-# HF → validate Parquet → GCS. Manifeste SUCCESS seulement si snapshot complet.
-# Kestra ≥0.23 : BOOL (pas BOOLEAN)
+# Un seul input : ingest_mode = all | sample_5
 # =============================================================================
 id: 02_entsoe_ingestion_bronze
 namespace: sea
 description: |
-  Télécharge les shards Parquet actual_load depuis Hugging Face (si autorisé),
-  valide le schéma, calcule SHA-256, upload GCS Bronze, publie le manifeste.
+  Télécharge les shards Parquet actual_load depuis Hugging Face,
+  valide le schéma, upload GCS Bronze, publie le manifeste.
+  ingest_mode=all : tous les shards (skip si déjà présents).
+  ingest_mode=sample_5 : 5 fichiers, réécrits s'ils existent déjà (refill).
 
 labels:
   project: smart-energy-analytics
   stage: bronze
 
 inputs:
-  - id: allow_download
-    type: BOOL
-    displayName: Autoriser téléchargement Hugging Face
-    description: true = download des shards ; false = reprise locale / skip GCS.
-    defaults: false
-    required: true
-
-  - id: force_reingest
-    type: BOOL
-    displayName: Forcer la ré-ingestion
-    description: true = ignore les objets GCS déjà présents.
-    defaults: false
+  - id: ingest_mode
+    type: SELECT
+    displayName: Périmètre d'ingestion
+    description: all = tout actual_load ; sample_5 = 5 fichiers (test / refill)
+    values:
+      - sample_5
+      - all
+    defaults: sample_5
     required: true
 
 tasks:
@@ -49,10 +46,7 @@ tasks:
         printf '%s' '{{ secret('GCP_CREDS') }}' > /tmp/gcp-creds.json
         mkdir -p /tmp/sea-work/raw/entsoe /tmp/sea-work/reports/manifests
         cd /app/project
-        ARGS=""
-        if [ "{{ inputs.allow_download }}" = "true" ]; then ARGS="$ARGS --allow-download"; fi
-        if [ "{{ inputs.force_reingest }}" = "true" ]; then ARGS="$ARGS --force"; fi
-        python -m sea_ingestion bronze-pipeline $ARGS
+        python -m sea_ingestion bronze-pipeline --mode "{{ inputs.ingest_mode }}"
         rm -f /tmp/gcp-creds.json
     timeout: PT8H
     retry:

@@ -77,9 +77,9 @@ def render_empty(reason: str, detail: str = "") -> None:
           <p>Statut : <code>{reason}</code></p>
           <p>{detail}</p>
           <p style="margin-top:1rem;color:#B7C7D1;text-align:left;max-width:36rem;margin-left:auto;margin-right:auto">
-            1. <code>make launch</code> (Kestra + Streamlit)<br/>
-            2. Kestra → flow <code>00</code> si infra absente, sinon directement<br/>
-            3. Flow <code>06_pipeline_full</code> avec <code>allow_download=true</code><br/>
+            1. <code>make launch</code> ou <code>scripts/launch.ps1</code> / <code>launch.sh</code><br/>
+            2. Kestra → importer les flows namespace <code>sea</code><br/>
+            3. Flow <code>06_pipeline_full</code> avec <code>ingest_mode=sample_5</code> ou <code>all</code><br/>
             4. Recharger cette page
           </p>
         </div>

@@ -2,7 +2,7 @@
 Pipeline Bronze ENTSO-E Actual Load.
 
 Découverte HF → download → validate Parquet → upload GCS → manifeste.
-SUCCESS du manifeste uniquement si tous les shards attendus sont OK.
+Modes : all (tous les shards) ou sample_5 (5 fichiers, refill si déjà présents).
 """
 
 from __future__ import annotations
@@ -13,11 +13,14 @@ from typing import Any
 
 from .config import Settings, get_settings
 from .entsoe_validate import validate_parquet_file
-from .gcs_upload import blob_exists, upload_file, upload_tree
+from .gcs_upload import blob_exists, list_parquet_blobs_named, upload_file, upload_tree
 from .hashing import sha256_file
 from .huggingface_entsoe import download_file, list_actual_load_files
 from .manifest import build_manifest, is_success_manifest, write_manifest
 from .report import build_ingestion_report, write_report
+
+INGEST_MODES = ("all", "sample_5")
+SAMPLE_FILE_COUNT = 5
 
 
 def ensure_work_dirs(settings: Settings) -> dict[str, Path]:
@@ -26,6 +29,21 @@ def ensure_work_dirs(settings: Settings) -> dict[str, Path]:
     for d in (raw, reports, reports / "manifests"):
         d.mkdir(parents=True, exist_ok=True)
     return {"raw": raw, "reports": reports}
+
+
+def normalize_ingest_mode(mode: str | None) -> str:
+    value = (mode or "all").strip().lower()
+    if value not in INGEST_MODES:
+        raise ValueError(f"ingest_mode invalide: {mode!r} (attendu: all | sample_5)")
+    return value
+
+
+def select_ingest_files(files: list[dict[str, Any]], ingest_mode: str) -> list[dict[str, Any]]:
+    mode = normalize_ingest_mode(ingest_mode)
+    ordered = list(files)
+    if mode == "sample_5":
+        return ordered[:SAMPLE_FILE_COUNT]
+    return ordered
 
 
 def run_inspection(*, settings: Settings | None = None, revision: str | None = None) -> dict[str, Any]:
@@ -53,8 +71,7 @@ def run_inspection(*, settings: Settings | None = None, revision: str | None = N
 
 def run_bronze_pipeline(
     *,
-    allow_download: bool = True,
-    force: bool = False,
+    ingest_mode: str = "all",
     settings: Settings | None = None,
     revision: str | None = None,
     purge_local: bool = True,
@@ -62,6 +79,7 @@ def run_bronze_pipeline(
     settings = settings or get_settings()
     if not settings.bucket_name:
         raise RuntimeError("GCP_BUCKET_NAME manquant.")
+    mode = normalize_ingest_mode(ingest_mode)
     dirs = ensure_work_dirs(settings)
     discovery = list_actual_load_files(settings=settings, revision=revision)
     sha = discovery["commit_sha"]
@@ -71,34 +89,39 @@ def run_bronze_pipeline(
     if discovery["file_count"] < 1:
         raise RuntimeError("Aucun shard actual_load — abandon.")
 
-    if not allow_download:
-        # Reprise locale uniquement : fichiers déjà dans workdir
-        local_parquets = list(dirs["raw"].rglob("*.parquet"))
-        if not local_parquets:
-            raise RuntimeError(
-                "allow_download=false et aucun Parquet local. "
-                "Relancer avec allow_download=true."
-            )
+    selected = select_ingest_files(discovery["files"], mode)
+    if not selected:
+        raise RuntimeError("Aucun fichier sélectionné pour l'ingestion.")
 
-    for i, meta in enumerate(discovery["files"], start=1):
+    # sample_5 = refill : toujours retélécharger et réécrire les 5 shards.
+    refill = mode == "sample_5"
+    print(
+        f"Ingestion mode={mode} fichiers={len(selected)}/{discovery['file_count']} "
+        f"refill={refill}",
+        flush=True,
+    )
+
+    for i, meta in enumerate(selected, start=1):
         repo_path = meta["path"]
         name = meta["name"]
-        print(f"[{i}/{discovery['file_count']}] {repo_path}", flush=True)
-        gcs_parquet = (
+        print(f"[{i}/{len(selected)}] {repo_path}", flush=True)
+        default_parquet = (
             f"{settings.gcs_parquet_prefix}snapshot_date={snapshot}/"
             f"commit={sha[:12]}/{name}"
         )
         gcs_source = f"{settings.gcs_source_prefix}commit={sha[:12]}/{name}"
+        existing = list_parquet_blobs_named(name, settings=settings)
+        gcs_parquet = existing[0] if existing else default_parquet
 
-        # Skip GCS si déjà présent et force=false
-        if not force and blob_exists(gcs_parquet, settings=settings):
-            print(f"  skip GCS existant : {gcs_parquet}", flush=True)
+        if not refill and (existing or blob_exists(default_parquet, settings=settings)):
+            skip_uri = existing[0] if existing else default_parquet
+            print(f"  skip GCS existant : {skip_uri}", flush=True)
             processed.append(
                 {
                     "path": repo_path,
                     "name": name,
                     "status": "skipped_existing",
-                    "gcs_uri": f"gs://{settings.bucket_name}/{gcs_parquet}",
+                    "gcs_uri": f"gs://{settings.bucket_name}/{skip_uri}",
                     "sha256": None,
                     "rows": meta.get("rows"),
                     "commit_sha": sha,
@@ -106,16 +129,7 @@ def run_bronze_pipeline(
             )
             continue
 
-        if not allow_download:
-            # chercher local
-            candidates = list(dirs["raw"].rglob(name))
-            if not candidates:
-                processed.append({"path": repo_path, "name": name, "status": "rejected", "errors": ["missing_local"]})
-                continue
-            local_path = candidates[0]
-        else:
-            local_path = download_file(repo_path, dirs["raw"], settings=settings, revision=sha)
-
+        local_path = download_file(repo_path, dirs["raw"], settings=settings, revision=sha)
         digest = sha256_file(local_path)
         validation = validate_parquet_file(local_path)
         if not validation["ok"]:
@@ -133,19 +147,31 @@ def run_bronze_pipeline(
             )
             continue
 
-        up_src = upload_file(local_path, gcs_source, settings=settings)
-        up_pq = upload_file(local_path, gcs_parquet, settings=settings)
+        targets = existing if (refill and existing) else [gcs_parquet]
+        up_src = upload_file(
+            local_path, gcs_source, settings=settings, skip_if_same_size=not refill
+        )
+        last_up: dict[str, Any] | None = None
+        for target in targets:
+            last_up = upload_file(
+                local_path,
+                target,
+                settings=settings,
+                skip_if_same_size=not refill,
+            )
+            print(f"  {'refill' if refill else 'upload'} : {target}", flush=True)
+
         processed.append(
             {
                 "path": repo_path,
                 "name": name,
-                "status": "uploaded",
+                "status": "refilled" if refill else "uploaded",
                 "sha256": digest,
                 "rows": validation["rows"],
                 "warnings": validation["warnings"],
                 "units_seen": validation.get("units_seen"),
                 "gcs_source": up_src.get("gs_uri"),
-                "gcs_uri": up_pq.get("gs_uri"),
+                "gcs_uri": (last_up or {}).get("gs_uri"),
                 "commit_sha": sha,
                 "size_bytes": local_path.stat().st_size,
             }
@@ -157,13 +183,22 @@ def run_bronze_pipeline(
                 pass
 
     rejected = sum(1 for f in processed if f.get("status") == "rejected")
-    expected = discovery["file_count"]
-    ok_n = sum(1 for f in processed if f.get("status") in {"uploaded", "skipped_existing"})
+    expected = len(selected)
+    ok_n = sum(
+        1
+        for f in processed
+        if f.get("status") in {"uploaded", "skipped_existing", "refilled"}
+    )
     status = "SUCCESS" if rejected == 0 and ok_n == expected and expected > 0 else "FAILED"
-    manifest = build_manifest(discovery=discovery, files=processed, status=status)
-    man_path = dirs["reports"] / "manifests" / f"manifest_{sha[:12]}_{snapshot}.json"
+    manifest = build_manifest(
+        discovery=discovery,
+        files=processed,
+        status=status,
+        ingest_mode=mode,
+        expected_file_count=expected,
+    )
+    man_path = dirs["reports"] / "manifests" / f"manifest_{sha[:12]}_{snapshot}_{mode}.json"
     write_manifest(manifest, man_path)
-    # Copie « latest » seulement si SUCCESS
     if is_success_manifest(manifest):
         latest = dirs["reports"] / "manifests" / "manifest_latest.json"
         write_manifest(manifest, latest)
@@ -171,11 +206,13 @@ def run_bronze_pipeline(
             latest,
             f"{settings.gcs_manifests_prefix}manifest_latest.json",
             settings=settings,
+            skip_if_same_size=False,
         )
     upload_file(
         man_path,
         f"{settings.gcs_manifests_prefix}{man_path.name}",
         settings=settings,
+        skip_if_same_size=False,
     )
     if dirs["reports"].exists():
         upload_tree(
@@ -190,7 +227,7 @@ def run_bronze_pipeline(
         dirs["reports"] / "report_bronze_pipeline.json",
     )
     print(
-        f"Bronze terminé : status={status} validated={ok_n}/{expected} rejected={rejected}",
+        f"Bronze terminé : mode={mode} status={status} validated={ok_n}/{expected} rejected={rejected}",
         flush=True,
     )
     if status != "SUCCESS":

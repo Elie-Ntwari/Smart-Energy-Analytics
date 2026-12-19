@@ -1,48 +1,35 @@
 # =============================================================================
 # Flow 06 — Pipeline complet ENTSO-E Actual Load
-# check-infra → 01 → 02 → 03 → 04 → 05
+# Un seul input : ingest_mode. Infra + inspection + Bronze + RAW + dbt + tests.
 # =============================================================================
 id: 06_pipeline_full
 namespace: sea
 description: |
-  Orchestration complète : vérif infra → inspection HF → Bronze → RAW → dbt → tests.
-  À lancer manuellement. Pas de planification agressive.
+  Orchestration complète : Terraform 00 → inspection HF → Bronze → RAW → dbt → tests.
+  Seul input : ingest_mode (all | sample_5). Pas de planification agressive.
 
 labels:
   project: smart-energy-analytics
   stage: full
 
 inputs:
-  - id: allow_download
-    type: BOOL
-    displayName: Autoriser téléchargement Hugging Face (flow 02)
-    defaults: false
-    required: true
-
-  - id: force_reingest
-    type: BOOL
-    displayName: Forcer ré-ingestion Bronze
-    defaults: false
+  - id: ingest_mode
+    type: SELECT
+    displayName: Périmètre d'ingestion
+    description: all = tout actual_load ; sample_5 = 5 fichiers (test / refill)
+    values:
+      - sample_5
+      - all
+    defaults: sample_5
     required: true
 
 tasks:
-  - id: step_00_check_infra
-    type: io.kestra.plugin.scripts.shell.Commands
-    description: Vérifie bucket GCS + datasets BQ
-    taskRunner:
-      type: io.kestra.plugin.core.runner.Process
-    env:
-      PYTHONPATH: /app/project/ingestion
-      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
-      SEA_WORK_DIR: /tmp/sea-work
-    commands:
-      - |
-        set -e
-        printf '%s' '{{ secret('GCP_CREDS') }}' > /tmp/gcp-creds.json
-        cd /app/project
-        python -m sea_ingestion check-infra
-        rm -f /tmp/gcp-creds.json
-    timeout: PT10M
+  - id: step_00_infra
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: sea
+    flowId: 00_infrastructure_setup
+    wait: true
+    transmitFailed: true
 
   - id: step_01_inspection
     type: io.kestra.plugin.core.flow.Subflow
@@ -56,8 +43,7 @@ tasks:
     namespace: sea
     flowId: 02_entsoe_ingestion_bronze
     inputs:
-      allow_download: "{{ inputs.allow_download }}"
-      force_reingest: "{{ inputs.force_reingest }}"
+      ingest_mode: "{{ inputs.ingest_mode }}"
     wait: true
     transmitFailed: true
 
@@ -85,6 +71,6 @@ tasks:
   - id: bilan
     type: io.kestra.plugin.core.log.Log
     message: |
-      Pipeline SEA terminé (ENTSO-E Actual Load).
+      Pipeline SEA terminé (ENTSO-E Actual Load, mode={{ inputs.ingest_mode }}).
       Vérifier : GCS bronze/entsoe/actual_load, BigQuery sea_raw/silver/gold.
       Dashboard : http://localhost:8501

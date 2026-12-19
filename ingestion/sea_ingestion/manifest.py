@@ -1,4 +1,4 @@
-"""Manifestes d'ingestion ENTSO-E — SUCCESS uniquement si snapshot complet."""
+"""Manifestes d'ingestion ENTSO-E — SUCCESS si le périmètre demandé est complet."""
 
 from __future__ import annotations
 
@@ -14,10 +14,17 @@ def build_manifest(
     files: list[dict[str, Any]],
     status: str,
     schema_version: str = "entsoe_actual_load_v1",
+    ingest_mode: str = "all",
+    expected_file_count: int | None = None,
 ) -> dict[str, Any]:
-    ok_files = [f for f in files if f.get("status") in {"uploaded", "skipped_existing", "validated"}]
+    ok_files = [f for f in files if f.get("status") in {"uploaded", "skipped_existing", "validated", "refilled"}]
     rejected = [f for f in files if f.get("status") == "rejected"]
     total_rows = sum(int(f.get("rows") or 0) for f in ok_files)
+    expected = (
+        int(expected_file_count)
+        if expected_file_count is not None
+        else int(discovery.get("file_count") or 0)
+    )
     return {
         "schema_version": schema_version,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -25,7 +32,9 @@ def build_manifest(
         "config": discovery.get("config"),
         "commit_sha": discovery.get("commit_sha"),
         "revision_requested": discovery.get("revision_requested"),
-        "expected_file_count": discovery.get("file_count"),
+        "ingest_mode": ingest_mode,
+        "source_file_count": discovery.get("file_count"),
+        "expected_file_count": expected,
         "processed_file_count": len(files),
         "validated_file_count": len(ok_files),
         "rejected_file_count": len(rejected),

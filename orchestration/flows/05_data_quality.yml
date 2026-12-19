@@ -1,10 +1,11 @@
 # =============================================================================
 # Flow 05 — Contrôles qualité (dbt test)
+# Image Kestra : dbt-core / dbt-bigquery 1.12.x (voir pyproject.toml)
 # =============================================================================
 id: 05_data_quality
 namespace: sea
 description: |
-  Lance dbt test. Tout échec critique fait échouer le flow.
+  Lance dbt deps puis dbt test. Tout échec critique fait échouer le flow.
 
 labels:
   project: smart-energy-analytics
@@ -24,6 +25,8 @@ tasks:
         test -n "${GCP_PROJECT_ID:-}" || { echo "GCP_PROJECT_ID absent"; exit 1; }
         printf '%s' '{{ secret('GCP_CREDS') }}' > /tmp/gcp-creds.json
         cd /app/project/dbt
+        dbt --version
+        dbt deps
         dbt test
         rm -f /tmp/gcp-creds.json
     timeout: PT1H

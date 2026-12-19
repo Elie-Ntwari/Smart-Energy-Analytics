@@ -8,6 +8,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from sea_ingestion.entsoe_pipeline import select_ingest_files
 from sea_ingestion.entsoe_validate import validate_parquet_file
 from sea_ingestion.manifest import build_manifest, is_success_manifest
 
@@ -67,3 +68,30 @@ def test_manifest_success_gate():
         status="FAILED",
     )
     assert not is_success_manifest(m2)
+
+
+def test_select_ingest_files_sample_and_all():
+    files = [{"name": f"f{i}.parquet"} for i in range(8)]
+    assert len(select_ingest_files(files, "all")) == 8
+    sample = select_ingest_files(files, "sample_5")
+    assert [f["name"] for f in sample] == [f"f{i}.parquet" for i in range(5)]
+
+
+def test_manifest_sample_success_gate():
+    discovery = {
+        "repo_id": "x",
+        "config": "actual_load",
+        "commit_sha": "abc",
+        "file_count": 16,
+    }
+    files = [{"status": "refilled", "rows": 10} for _ in range(5)]
+    m = build_manifest(
+        discovery=discovery,
+        files=files,
+        status="SUCCESS",
+        ingest_mode="sample_5",
+        expected_file_count=5,
+    )
+    assert is_success_manifest(m)
+    assert m["ingest_mode"] == "sample_5"
+    assert m["source_file_count"] == 16

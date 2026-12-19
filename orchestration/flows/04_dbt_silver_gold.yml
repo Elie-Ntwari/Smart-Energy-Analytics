@@ -1,10 +1,11 @@
 # =============================================================================
 # Flow 04 — dbt build (Silver / Gold)
+# Image Kestra : dbt-core / dbt-bigquery 1.12.x (voir pyproject.toml)
 # =============================================================================
 id: 04_dbt_silver_gold
 namespace: sea
 description: |
-  Exécute dbt deps + dbt build vers sea_silver / sea_gold.
+  Exécute dbt deps + dbt debug + dbt build vers sea_silver / sea_gold.
   Échec dbt = échec du flow.
 
 labels:
@@ -25,6 +26,7 @@ tasks:
         test -n "${GCP_PROJECT_ID:-}" || { echo "GCP_PROJECT_ID absent"; exit 1; }
         printf '%s' '{{ secret('GCP_CREDS') }}' > /tmp/gcp-creds.json
         cd /app/project/dbt
+        dbt --version
         dbt deps
         dbt debug
         dbt build

@@ -48,13 +48,13 @@ def cmd_check_infra(_: argparse.Namespace) -> int:
 def cmd_bronze_pipeline(args: argparse.Namespace) -> int:
     try:
         manifest = run_bronze_pipeline(
-            allow_download=bool(args.allow_download),
-            force=bool(args.force),
+            ingest_mode=args.mode,
             revision=args.revision,
         )
         _print_json(
             {
                 "status": manifest.get("status"),
+                "ingest_mode": manifest.get("ingest_mode"),
                 "commit_sha": manifest.get("commit_sha"),
                 "validated_file_count": manifest.get("validated_file_count"),
                 "total_rows": manifest.get("total_rows"),
@@ -108,8 +108,12 @@ def build_parser() -> argparse.ArgumentParser:
         "bronze-pipeline",
         help="Download HF → validate → GCS Bronze + manifeste",
     )
-    p_br.add_argument("--allow-download", action="store_true")
-    p_br.add_argument("--force", action="store_true", help="Retélécharger même si GCS existe")
+    p_br.add_argument(
+        "--mode",
+        choices=["all", "sample_5"],
+        default="all",
+        help="all = tous les shards ; sample_5 = 5 fichiers (refill si déjà présents)",
+    )
     p_br.add_argument("--revision", default=None)
     p_br.set_defaults(func=cmd_bronze_pipeline)
 

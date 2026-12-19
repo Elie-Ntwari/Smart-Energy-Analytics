@@ -17,7 +17,8 @@ models:
       - name: resolution
         tests:
           - accepted_values:
-              values: ['PT15M', 'PT30M', 'PT60M']
+              arguments:
+                values: ['PT15M', 'PT30M', 'PT60M']
 
   - name: fact_electricity_load
     description: >

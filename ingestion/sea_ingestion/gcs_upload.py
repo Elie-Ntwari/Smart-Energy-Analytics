@@ -18,6 +18,24 @@ def _client(settings: Settings) -> storage.Client:
     return storage.Client(project=settings.project_id or None)
 
 
+def list_parquet_blobs_named(
+    filename: str,
+    *,
+    settings: Settings | None = None,
+) -> list[str]:
+    """Objets Parquet Bronze dont le nom de fichier est `filename`."""
+    settings = settings or get_settings()
+    if not settings.bucket_name:
+        return []
+    client = _client(settings)
+    suffix = f"/{filename}"
+    names: list[str] = []
+    for blob in client.list_blobs(settings.bucket_name, prefix=settings.gcs_parquet_prefix):
+        if blob.name.endswith(suffix):
+            names.append(blob.name)
+    return names
+
+
 def blob_exists(gcs_blob_name: str, *, settings: Settings | None = None) -> bool:
     """True si l'objet existe déjà dans le bucket Bronze."""
     settings = settings or get_settings()

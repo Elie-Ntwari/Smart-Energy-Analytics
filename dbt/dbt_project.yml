@@ -7,6 +7,7 @@ name: smart_energy_analytics
 version: "0.3.0"
 config-version: 2
 profile: smart_energy_analytics
+require-dbt-version: [">=1.12.0", "<1.13.0"]
 
 model-paths: ["models"]
 analysis-paths: ["analyses"]
@@ -24,9 +25,6 @@ models:
   smart_energy_analytics:
     staging:
       +schema: staging
-      +materialized: view
-    intermediate:
-      +schema: intermediate
       +materialized: view
     marts:
       +schema: marts
