@@ -22,6 +22,4 @@ select
   document_id,
   revision_number,
   source_file
-from {{ ref('stg_entsoe_actual_load') }}
-where load_mw is not null
-  and load_mw >= 0
+from {{ ref('int_electricity_load_validated') }}
