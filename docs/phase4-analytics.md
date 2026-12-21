@@ -1,4 +1,3 @@
-
 # Phase 4 : Analytics Engineering et Data Quality
 
 ## 1. Objectif
@@ -120,6 +119,116 @@ Orchestration Kestra :
 
 - 04_dbt_silver_gold : construction des modèles.
 - 05_data_quality : exécution automatique des tests.
+
+### 8.1. Génération de la documentation dbt et visualisation du lineage
+
+Cette procédure permet d'accéder à la documentation générée par
+dbt Core et de visualiser les dépendances entre les modèles.
+
+#### Prérequis
+
+- Docker Desktop démarré.
+- Projet Smart-Energy-Analytics disponible localement.
+- Variables d'environnement GCP configurées.
+- Identifiants BigQuery configurés.
+
+#### Étape 1 : Démarrer les services Docker
+
+Depuis la racine du projet, exécuter dans PowerShell :
+
+```powershell
+docker compose up -d postgres kestra
+```
+
+#### Étape 2 : Générer la documentation dbt
+
+Exécuter la commande suivante :
+
+```powershell
+@'
+import os
+import base64
+import tempfile
+import subprocess
+from pathlib import Path
+
+with tempfile.TemporaryDirectory() as directory:
+    credentials = Path(directory) / "credentials.json"
+    credentials.write_bytes(
+        base64.b64decode(os.environ["SECRET_GCP_CREDS"])
+    )
+
+    env = os.environ.copy()
+    env["GOOGLE_APPLICATION_CREDENTIALS"] = str(credentials)
+
+    subprocess.run(
+        ["dbt", "docs", "generate", "--profiles-dir", "."],
+        cwd="/app/project/dbt",
+        env=env,
+        check=True
+    )
+'@ | docker compose exec -T kestra python -
+```
+
+Cette commande génère la documentation dans le dossier
+`dbt/target`, notamment les fichiers :
+
+- `index.html` : interface de documentation.
+- `manifest.json` : modèles, tests et dépendances.
+- `catalog.json` : métadonnées des tables et des vues.
+
+#### Étape 3 : Démarrer le serveur HTTP local
+
+```powershell
+python -m http.server 8000 --bind 127.0.0.1 --directory dbt/target
+```
+
+Laisser ce terminal actif pendant la consultation
+de la documentation.
+
+#### Étape 4 : Accéder à la documentation
+
+Ouvrir un deuxième terminal PowerShell et exécuter :
+
+```powershell
+Start-Process "http://127.0.0.1:8000/#!/overview"
+```
+
+La documentation est accessible depuis le navigateur
+de la machine locale à l'adresse :
+
+http://127.0.0.1:8000/
+
+#### Étape 5 : Visualiser le graphe de lineage
+
+Dans l'interface dbt, cliquer sur le bouton
+« View Lineage Graph » situé en bas à droite.
+
+Le graphe représente les différentes étapes de transformation :
+
+- Source RAW : `sea_raw.entsoe_actual_load`.
+- Staging : `stg_entsoe_actual_load`.
+- Intermediate : `int_electricity_load_validated`.
+- Table de faits : `fact_electricity_load`.
+- Dimensions : `dim_country`, `dim_zone`, `dim_date`,
+  `dim_time` et `dim_resolution`.
+
+Le lineage permet de comprendre l'origine des données,
+de visualiser les dépendances entre les modèles et
+d'identifier les conséquences d'une modification
+sur les transformations suivantes.
+
+#### Étape 6 : Arrêter les services
+
+Arrêter le serveur HTTP avec `Ctrl + C`, puis exécuter :
+
+```powershell
+docker compose down
+```
+
+La documentation étant générée localement dans le dossier
+`dbt/target`, chaque collaborateur doit exécuter cette
+procédure sur sa propre machine.
 
 ## 9. Contributions de la phase 4
 
