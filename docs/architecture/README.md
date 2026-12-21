@@ -1,15 +1,13 @@
-# Documentation d'architecture — HEEW
+# Documentation d'architecture
 
 | Document | Contenu |
 |----------|---------|
-| [`02_Architecture_globale_Groupe4_HEEW.docx`](02_Architecture_globale_Groupe4_HEEW.docx) | Référence Word officielle (Groupe 4) |
-| [`architecture_globale_heew.png`](architecture_globale_heew.png) | Diagramme des 6 couches Modern Data Stack |
-| [`overview.md`](overview.md) | Vue d'ensemble Markdown |
+| [`overview.md`](overview.md) | Vue d'ensemble du pipeline |
 | [`medallion.md`](medallion.md) | Convention Bronze / Silver / Gold |
+| [`../../README.md#3-architecture`](../../README.md#3-architecture) | Schémas d'architecture (médallion, composants, séquence) |
+| [`../decisions/`](../decisions/) | Décisions d'architecture (ADR) |
+| [`../captures/`](../captures/) | Captures Kestra, lineage dbt et dashboard |
 
-Documents prévus plus tard : `data-contract.md` (après inspection HEEW), ADR, captures lineage.
+Les schémas sont écrits en Mermaid dans le README racine : GitHub les affiche directement et ils restent versionnés avec le code.
 
-## Cohérence
-
-Alignement obligatoire avec le `README.md` racine et la fiche de cadrage HEEW :  
-**données ASU / USA** vs **valorisation stratégique RDC** ; hiérarchie bâtiments/communautés/région.
+Les documents du premier cadrage (dataset HEEW) sont conservés dans [`../archive/heew/`](../archive/heew/).

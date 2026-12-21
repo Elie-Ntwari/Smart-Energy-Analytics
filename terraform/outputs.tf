@@ -39,7 +39,7 @@ output "bq_location" {
 }
 
 output "gcs_bronze_prefixes" {
-  description = "Préfixes logiques Bronze HEEW."
+  description = "Préfixes logiques Bronze ENTSO-E (actual_load)."
   value = [
     "bronze/entsoe/actual_load/source/",
     "bronze/entsoe/actual_load/parquet/",

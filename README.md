@@ -16,6 +16,21 @@ Plateforme d’**analyse de la demande électrique européenne** à partir de l�
 
 ---
 
+## Démonstration et livrables
+
+| Livrable | Accès |
+|----------|-------|
+| Vidéo de démonstration (Terraform, Kestra, dbt, dashboard) | LIEN_VIDEO |
+| Dashboard | `.\scripts\launch.ps1` (Windows) ou `make launch`, puis http://localhost:8501 |
+| Orchestrateur | http://localhost:8080 (Kestra, namespace `sea`, flow `06_pipeline_full`) |
+| Documentation dbt et lineage | procédure dans [`docs/phase4-analytics.md`](docs/phase4-analytics.md#81-génération-de-la-documentation-dbt-et-visualisation-du-lineage) |
+
+| Pipeline Kestra | Lineage dbt | Dashboard |
+|-----------------|-------------|-----------|
+| ![Exécution du flow 06 dans Kestra](docs/captures/kestra_pipeline.png) | ![Graphe de lineage dbt](docs/captures/lineage_dbt.png) | ![Dashboard Streamlit](docs/captures/dashboard.png) |
+
+---
+
 ## Table des matières
 
 1. [Problématique](#1-problématique)
@@ -39,6 +54,10 @@ Les gestionnaires de réseau européens publient des séries temporelles de **ch
 
 > Comment une plateforme Big Data peut-elle ingérer, historiser et transformer les séries de charge électrique de plusieurs zones européennes afin d’analyser les profils de demande, identifier les périodes de pointe, comparer les comportements entre zones et pays, et mettre en évidence les évolutions temporelles — avec traçabilité, idempotence et un dashboard métier ?
 
+**Pourquoi ce sujet compte pour la RDC**
+
+La SNEL et les gestionnaires de bâtiments ou de sites industriels en RDC font face aux mêmes questions que les gestionnaires européens : à quelle heure la demande culmine, quelles zones sont les plus chargées, comment la consommation évolue d'une saison à l'autre. La différence tient aux données : il n'existe pas aujourd'hui de série publique de charge horaire par zone pour le réseau congolais. Le projet utilise donc ENTSO-E comme terrain d'expérimentation, avec des données réelles, volumineuses et ouvertes, pour construire une chaîne complète (ingestion, entrepôt, modèle en étoile, tests, dashboard) qui pourrait être rebranchée sur des relevés SNEL ou sur des compteurs de sites congolais dès qu'ils seront disponibles. Les résultats affichés restent des mesures européennes et ne sont jamais présentés comme congolais.
+
 **Contraintes d’ingénierie retenues**
 
 - Pas de data lake local persistant : workdir **éphémère** dans le conteneur Kestra.
@@ -58,7 +77,7 @@ Les gestionnaires de réseau européens publient des séries temporelles de **ch
 | Restitution | Dashboard Streamlit (Load Monitoring) sur Gold uniquement |
 | Reproductibilité | `uv.lock`, Docker Compose, flows versionnés, `.env.example` |
 
-**Hors scope :** prévision ML, prix day-ahead, données hors config `actual_load`, purge automatique des anciens objets HEEW éventuels dans GCS.
+**Hors scope :** prévision ML, prix day-ahead, données hors config `actual_load`, purge automatique d'anciens objets dans GCS.
 
 ---
 
@@ -176,7 +195,7 @@ gs://sea-bronze-<project_number>/bronze/entsoe/actual_load/
 ## 5. Structure du dépôt et modules
 
 ```
-Smart_Energy_Analytics/
+Smart-Energy-Analytics/
 ├── ingestion/sea_ingestion/   # CLI + pipeline HF → Bronze → BQ
 ├── orchestration/flows/       # Flows Kestra 00–06
 ├── dbt/                       # models staging / marts + tests
@@ -184,7 +203,7 @@ Smart_Energy_Analytics/
 ├── terraform/                 # GCS + BigQuery + markers
 ├── docker/                    # kestra.Dockerfile
 ├── scripts/                   # launch / env-check / setup-secrets (Win + Unix)
-├── docs/                      # notes techniques / migration
+├── docs/                      # architecture, qualité, décisions, captures
 ├── docker-compose.yml
 ├── Makefile                   # wrappers OS-aware
 ├── pyproject.toml · uv.lock
@@ -245,12 +264,20 @@ sequenceDiagram
 
 | Objet | Rôle |
 |-------|------|
-| `fact_electricity_load` | Fait de charge (MW) — partition **mensuelle** sur `observation_date` (2015–2026 > 4 000 jours ; limite BQ 4 000 partitions/jour), cluster `zone_key`, `country_code`, `resolution` |
+| `fact_electricity_load` | Fait de charge (MW) — partition mensuelle sur `observation_date`, cluster `zone_key`, `country_code`, `resolution` (voir 6.1) |
 | `dim_date` / `dim_time` | Calendrier et horodatage |
 | `dim_zone` / `dim_country` | Référentiels géographiques / marché |
 | `dim_resolution` | PT15M, PT30M, PT60M |
 
 Le dashboard lit **uniquement** Gold.
+
+### 6.1 Partitionnement et clustering de `fact_electricity_load`
+
+Partition mensuelle sur `observation_date`. L'historique couvre 2015 à 2026, soit plus de 4 300 jours. BigQuery accepte 10 000 partitions par table, mais un même job ne peut en modifier que 4 000. Or `dbt build` recrée la table entière en un seul job : avec un partitionnement journalier, la construction dépasserait cette limite et échouerait. Le découpage mensuel donne environ 140 partitions, bien en dessous des deux limites, tout en gardant des partitions assez fines pour les filtres de période.
+
+Cluster sur `zone_key`, `country_code`, `resolution`, dans cet ordre. Ce sont les trois filtres du dashboard, et la zone est le plus sélectif : un graphique porte toujours sur une seule zone. BigQuery trie les blocs de chaque partition selon ces colonnes et ne lit que ceux qui correspondent au filtre.
+
+Effet sur les requêtes : toutes les requêtes du dashboard (`dashboard/lib/bq.py`) filtrent sur `observation_date`, ce qui élimine les partitions hors période, puis sur `zone_key` ou `country_code`, ce qui limite la lecture aux blocs utiles. Le volume scanné, donc le coût, dépend de la période et de la zone choisies, pas de la taille totale de la table. Les valeurs saisies par l'utilisateur passent en paramètres BigQuery, jamais concaténées dans le SQL.
 
 ---
 
@@ -260,7 +287,7 @@ Les explications d’architecture sont ci-dessus. La reproduction commence par l
 
 ```mermaid
 flowchart TD
-  A[git clone] --> B[cd Smart_Energy_Analytics]
+  A[git clone] --> B[cd Smart-Energy-Analytics]
   B --> C[.env + JSON SA]
   C --> D[setup-secrets]
   D --> E[launch Docker]
@@ -453,7 +480,8 @@ Le Makefile **ne lance pas** ces flows : toute l’ELT passe par l’UI Kestra.
 | `orchestration/README.md` | Détail des flows |
 | `terraform/README.md` | Ressources GCP |
 | `docs/` | Notes d’architecture / qualité |
-| `docs/migration/ENTSOE_AUDIT_AND_PLAN.md` | Historique technique de bascule source (audit / plan) |
+| `docs/phase4-analytics.md` | Analytics engineering, qualité, procédure lineage |
+| `docs/archive/heew/` | Livrables du premier cadrage (dataset HEEW) |
 
 ---
 

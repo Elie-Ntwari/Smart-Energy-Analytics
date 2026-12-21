@@ -24,4 +24,4 @@ Capstone UPC 2026 exige une Modern Data Stack batch reproductible.
 
 - Kafka / Spark : hors nécessité (batch historique)
 - Trois buckets médallion : Silver/Gold vivent dans BigQuery
-- Téléchargement auto HEEW à chaque run : interdit
+- Retéléchargement systématique de la source à chaque run : évité (manifeste SUCCESS, `ingest_mode`)

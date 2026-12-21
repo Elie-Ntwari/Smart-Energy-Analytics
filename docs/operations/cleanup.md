@@ -2,7 +2,7 @@
 
 ## Coûts potentiels
 
-- Stockage GCS Bronze (CSV + Parquet ~ volume HEEW)
+- Stockage GCS Bronze (Parquet `actual_load`, environ 335 Mo en mode `all`)
 - Stockage BigQuery RAW/SILVER/GOLD
 - Requêtes BigQuery (dashboard : requêtes filtrées + cache Streamlit)
 - Conteneurs locaux : coût machine uniquement
@@ -39,5 +39,5 @@ Par défaut : `force_destroy_bucket = false` → Terraform **ne peut pas** suppr
 | CI (GitHub Actions) | CD |
 |---------------------|----|
 | pytest, YAML, compose config, dbt parse | Désactivé par défaut |
-| Pas d’ingestion HEEW | Pas de terraform apply |
+| Pas d’ingestion de données | Pas de terraform apply |
 | Pas de credentials GCP | Activer seulement avec secrets dédiés |

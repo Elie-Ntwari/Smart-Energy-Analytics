@@ -1,25 +1,26 @@
 # Documentation dbt
 
-Voir aussi [`dbt/README.md`](../../dbt/README.md).
+Voir aussi [`dbt/README.md`](../../dbt/README.md) et la procédure complète de génération du lineage dans [`../phase4-analytics.md`](../phase4-analytics.md) (section 8.1).
 
-## Lineage cible
+## Lineage
 
 ```text
-sea_raw.heew_*_raw
-    → stg_heew_*
-        → int_building_energy_enriched
-            → fact_building_energy_hourly
-            → dim_building / dim_time
-        → fact_community_energy_hourly
-        → fact_weather_hourly
+sea_raw.entsoe_actual_load
+    → stg_entsoe_actual_load
+        → int_electricity_load_validated
+            → fact_electricity_load
+        → dim_zone / dim_country / dim_date / dim_time / dim_resolution
 ```
+
+Capture du graphe : [`../captures/lineage_dbt.png`](../captures/lineage_dbt.png).
 
 ## Docs HTML
 
+Dans le conteneur Kestra (voir `phase4-analytics.md` pour la commande complète avec les credentials) :
+
 ```powershell
-cd dbt
-dbt docs generate
-dbt docs serve
+dbt docs generate --profiles-dir .
+python -m http.server 8000 --bind 127.0.0.1 --directory dbt/target
 ```
 
-Le dashboard Streamlit ne lit que les modèles **marts** (dataset `sea_gold`).
+Le dashboard Streamlit ne lit que les modèles marts (dataset `sea_gold`).
