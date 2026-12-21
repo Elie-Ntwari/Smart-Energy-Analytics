@@ -1,0 +1,8 @@
+# Dépendances du dashboard seul, pour Streamlit Community Cloud (URL publique).
+# En local et dans Docker, le projet utilise pyproject.toml + uv.lock.
+streamlit==1.68.0
+plotly==5.24.1
+pandas>=2.2,<3
+google-cloud-bigquery>=3.25.0,<4
+db-dtypes>=1.2.0,<2
+google-auth>=2.30

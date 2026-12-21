@@ -49,8 +49,19 @@ class BigQueryUnavailableError(RuntimeError):
 # ---------------------------------------------------------------------------
 
 
+def _secret(key: str):
+    """Valeur des secrets Streamlit (Streamlit Community Cloud), None en local."""
+    try:
+        import streamlit as st
+
+        return st.secrets.get(key)
+    except Exception:  # noqa: BLE001 - pas de secrets.toml en local ou en test
+        return None
+
+
 def project_id() -> str | None:
-    return os.getenv("GCP_PROJECT_ID") or None
+    sa = _secret("gcp_service_account")
+    return os.getenv("GCP_PROJECT_ID") or _secret("GCP_PROJECT_ID") or (sa or {}).get("project_id")
 
 
 def gold_dataset() -> str:
@@ -136,6 +147,12 @@ def _client():
     try:
         from google.cloud import bigquery
 
+        info = _secret("gcp_service_account")
+        if info:  # déploiement public : clé dans les secrets Streamlit, jamais dans Git
+            from google.oauth2 import service_account
+
+            creds = service_account.Credentials.from_service_account_info(dict(info))
+            return bigquery.Client(project=project_id(), location=location(), credentials=creds)
         return bigquery.Client(project=project_id(), location=location())
     except Exception as exc:  # credentials absents, lib manquante, etc.
         raise BigQueryUnavailableError(f"Client BigQuery indisponible : {exc}") from exc

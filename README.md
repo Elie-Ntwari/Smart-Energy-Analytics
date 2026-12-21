@@ -21,7 +21,8 @@ Plateforme d’**analyse de la demande électrique européenne** à partir de l�
 | Livrable | Accès |
 |----------|-------|
 | Vidéo de démonstration (Terraform, Kestra, dbt, dashboard) | LIEN_VIDEO |
-| Dashboard | `.\scripts\launch.ps1` (Windows) ou `make launch`, puis http://localhost:8501 |
+| Dashboard public | LIEN_DASHBOARD (Streamlit Community Cloud, lecture de `sea_gold`) |
+| Dashboard local | `.\scripts\launch.ps1` (Windows) ou `make launch`, puis http://localhost:8501 |
 | Orchestrateur | http://localhost:8080 (Kestra, namespace `sea`, flow `06_pipeline_full`) |
 | Documentation dbt et lineage | procédure dans [`docs/phase4-analytics.md`](docs/phase4-analytics.md#81-génération-de-la-documentation-dbt-et-visualisation-du-lineage) |
 
@@ -458,6 +459,18 @@ Le Makefile **ne lance pas** ces flows : toute l’ELT passe par l’UI Kestra.
 | Données fictives | Interdites dans Streamlit si Gold vide |
 
 ---
+
+### 9.1 Déploiement public du dashboard (Streamlit Community Cloud)
+
+1. share.streamlit.io → New app → dépôt `Elie-Ntwari/Smart-Energy-Analytics`, branche `main`, fichier `dashboard/app.py`.
+2. Advanced settings → Python 3.12 ; Secrets : coller le contenu de `dashboard/.streamlit/secrets.toml.example` rempli avec la clé du compte de service (lecture BigQuery suffit).
+3. Les dépendances viennent de `dashboard/requirements.txt`. Chaque push sur `main` redéploie l'application (CD).
+
+La clé n'est jamais dans Git : `**/.streamlit/secrets.toml` est ignoré, et `lib/bq.py` lit `st.secrets` seulement si la variable d'environnement locale est absente.
+
+### 9.2 Intégration continue
+
+`.github/workflows/ci.yml` s'exécute à chaque push et pull request : ruff, pytest (validation ENTSO-E, couche BigQuery du dashboard, structure des 7 DAGs Kestra, projet dbt : références, absence de cycle, partition et cluster, tests déclarés), validation de `docker-compose.yml` et `dbt parse`.
 
 ## 10. Dépannage
 
