@@ -91,6 +91,37 @@ tasks:
         cd /app/project/terraform
         terraform validate
 
+  - id: terraform_adopt_existing
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: >
+      Rattache à l'état local le bucket et les datasets qui existent déjà sur GCP.
+      L'état Terraform est local (non versionné) : sans cette étape, un clone neuf
+      tenterait de recréer des ressources existantes et apply échouerait (409).
+      Une ressource absente de GCP fait échouer l'import sans gravité : apply la créera.
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-creds.json
+    commands:
+      - |
+        set -u
+        cd /app/project/terraform
+        BUCKET="${GCP_BUCKET_NAME:-sea-bronze-${GCP_PROJECT_NUMBER}}"
+        adopt() {
+          if terraform state list 2>/dev/null | grep -qx "$1"; then
+            echo "déjà dans l'état : $1"
+          elif terraform import -input=false "$1" "$2" >/tmp/tf-import.log 2>&1; then
+            echo "importé : $1"
+          else
+            echo "non importé (absent de GCP, sera créé) : $1"
+          fi
+        }
+        adopt google_storage_bucket.bronze "$BUCKET"
+        adopt google_bigquery_dataset.raw "projects/${GCP_PROJECT_ID}/datasets/${BQ_RAW_DATASET:-sea_raw}"
+        adopt google_bigquery_dataset.silver "projects/${GCP_PROJECT_ID}/datasets/${BQ_SILVER_DATASET:-sea_silver}"
+        adopt google_bigquery_dataset.gold "projects/${GCP_PROJECT_ID}/datasets/${BQ_GOLD_DATASET:-sea_gold}"
+    timeout: PT10M
+
   - id: terraform_plan
     type: io.kestra.plugin.scripts.shell.Commands
     description: terraform plan (toujours exécuté, sortie dans les logs)
