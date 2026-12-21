@@ -20,7 +20,7 @@ Plateforme d’**analyse de la demande électrique européenne** à partir de l�
 
 | Livrable | Accès |
 |----------|-------|
-| Vidéo de démonstration (Terraform, Kestra, dbt, dashboard) | LIEN_VIDEO |
+| Vidéo de démonstration (Terraform, Kestra, dbt, dashboard) | https://youtu.be/35--XUbtVYo |
 | Dashboard public | LIEN_DASHBOARD (Streamlit Community Cloud, lecture de `sea_gold`) |
 | Dashboard local | `.\scripts\launch.ps1` (Windows) ou `make launch`, puis http://localhost:8501 |
 | Orchestrateur | http://localhost:8080 (Kestra, namespace `sea`, flow `06_pipeline_full`) |
